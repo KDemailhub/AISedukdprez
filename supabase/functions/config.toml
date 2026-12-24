@@ -1,0 +1,3 @@
+
+[functions.preview-transactional-email]
+verify_jwt = false

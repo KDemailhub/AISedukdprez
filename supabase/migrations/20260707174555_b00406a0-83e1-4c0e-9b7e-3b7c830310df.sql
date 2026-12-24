@@ -1,0 +1,1 @@
+ALTER TABLE public.watermark_settings ADD COLUMN IF NOT EXISTS logo_url text;

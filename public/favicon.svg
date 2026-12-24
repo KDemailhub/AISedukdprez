@@ -1,0 +1,14 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="55%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 3 L58 17 V47 L32 61 L6 47 V17 Z" fill="url(#g)"/>
+  <path d="M32 9 L52 20 V44 L32 55 L12 44 V20 Z" fill="#0a0a0f" opacity="0.35"/>
+  <g fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="22" text-anchor="middle">
+    <text x="32" y="40" letter-spacing="-1">inKD</text>
+  </g>
+</svg>

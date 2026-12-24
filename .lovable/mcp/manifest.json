@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "sdk_version": "0.26.3",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://hbpsprsemmjpflgnshym.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "edukdprez",
+      "version": "0.1.0",
+      "title": "eduKDPREZ"
+    },
+    "tools": [
+      {
+        "name": "list_courses",
+        "title": "List courses",
+        "description": "List the courses the signed-in user can access, with id, title, description and topic count.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "search": {
+              "type": "string",
+              "description": "Optional case-insensitive title filter."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Max courses to return (default 50)."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_topics",
+        "title": "List topics in a course",
+        "description": "List topics of a course in presentation order, with id, title, status and podcast flags.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "course_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Course id returned by list_courses."
+            },
+            "status": {
+              "type": "string",
+              "description": "Optional status filter: draft or published."
+            }
+          },
+          "required": [
+            "course_id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_topic",
+        "title": "Get topic",
+        "description": "Fetch one topic's full content: HTML body, presenter notes, podcast script and linked media.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "topic_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Topic id returned by list_topics or search_content."
+            }
+          },
+          "required": [
+            "topic_id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "search_content",
+        "title": "Search courses and topics",
+        "description": "Search accessible course titles and topic titles/content for a phrase and return matching records.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Text to search for."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Max results per kind (default 20)."
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_media",
+        "title": "List media assets",
+        "description": "List media assets in the library the signed-in user can access, optionally filtered by name or type. Types are image, video, document and model (3D).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "search": {
+              "type": "string",
+              "description": "Optional case-insensitive display-name filter."
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "document",
+                "model"
+              ],
+              "description": "Optional media type filter."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Max items to return (default 50)."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_topic",
+        "title": "Create topic",
+        "description": "Create a new topic in a course as the signed-in user. Content accepts simple HTML.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "course_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Course the topic belongs to."
+            },
+            "title": {
+              "type": "string",
+              "description": "Topic title."
+            },
+            "content": {
+              "type": "string",
+              "description": "Topic body as HTML."
+            },
+            "presenter_notes": {
+              "type": "string",
+              "description": "Speaker notes shown only to presenters."
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published"
+              ],
+              "description": "draft (default) or published."
+            }
+          },
+          "required": [
+            "course_id",
+            "title"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_topic",
+        "title": "Update topic",
+        "description": "Update an existing topic's title, HTML content, presenter notes, podcast script or status.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "topic_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Topic to update."
+            },
+            "title": {
+              "type": "string",
+              "description": "New title."
+            },
+            "content": {
+              "type": "string",
+              "description": "New body HTML (replaces existing content)."
+            },
+            "presenter_notes": {
+              "type": "string",
+              "description": "New presenter notes."
+            },
+            "podcast_script": {
+              "type": "string",
+              "description": "New podcast narration script."
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published"
+              ],
+              "description": "draft or published."
+            }
+          },
+          "required": [
+            "topic_id"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

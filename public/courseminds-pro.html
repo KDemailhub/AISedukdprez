@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CourseMinds Pro — Course Creator & Presentation Tool</title>
+  <meta name="description" content="A local-first course creator and presentation tool with smart media workflow, AI content generation, and drawing annotations.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            background: 'hsl(222 47% 6%)',
+            foreground: 'hsl(210 40% 98%)',
+            card: 'hsl(222 47% 8%)',
+            'card-foreground': 'hsl(210 40% 98%)',
+            primary: 'hsl(217 91% 60%)',
+            'primary-foreground': 'hsl(222 47% 6%)',
+            secondary: 'hsl(215 28% 17%)',
+            muted: 'hsl(215 28% 14%)',
+            'muted-foreground': 'hsl(215 20% 55%)',
+            border: 'hsl(215 28% 17%)',
+            success: 'hsl(142 76% 36%)',
+            destructive: 'hsl(0 72% 51%)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: hsl(222 47% 6%); color: hsl(210 40% 98%); }
+    
+    .glass-panel {
+      background: hsla(222, 47%, 8%, 0.8);
+      backdrop-filter: blur(12px);
+      border: 1px solid hsla(215, 28%, 17%, 0.5);
+      border-radius: 0.75rem;
+    }
+    
+    .glass-panel-elevated {
+      background: hsla(222, 47%, 8%, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid hsla(215, 28%, 17%, 0.6);
+      border-radius: 0.75rem;
+      box-shadow: 0 8px 32px -8px hsla(0, 0%, 0%, 0.5);
+    }
+    
+    .text-gradient {
+      background: linear-gradient(135deg, hsl(217 91% 60%) 0%, hsl(250 91% 65%) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .tree-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: hsl(215 20% 55%);
+    }
+    .tree-item:hover { color: hsl(210 40% 98%); background: hsla(215, 28%, 14%, 0.5); }
+    .tree-item.active { background: hsla(217, 91%, 60%, 0.1); color: hsl(217 91% 60%); border-left: 2px solid hsl(217 91% 60%); }
+    
+    .media-grid-item {
+      position: relative;
+      overflow: hidden;
+      border-radius: 0.5rem;
+      border: 1px solid hsla(215, 28%, 17%, 0.5);
+      background: hsla(215, 28%, 14%, 0.3);
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+    .media-grid-item:hover {
+      border-color: hsla(217, 91%, 60%, 0.5);
+      box-shadow: 0 0 40px -10px hsla(217, 91%, 60%, 0.3);
+      transform: translateY(-2px);
+    }
+    
+    .editor-content {
+      min-height: 200px;
+      padding: 1rem;
+      border-radius: 0.5rem;
+      background: hsla(215, 28%, 14%, 0.3);
+      border: 1px solid hsla(215, 28%, 17%, 0.5);
+      outline: none;
+      transition: all 0.2s;
+    }
+    .editor-content:focus {
+      box-shadow: 0 0 0 2px hsla(217, 91%, 60%, 0.5);
+      border-color: hsla(217, 91%, 60%, 0.5);
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      background: hsl(222 47% 8%);
+      border: 1px solid hsla(215, 28%, 17%, 0.5);
+      box-shadow: 0 4px 24px -4px hsla(0, 0%, 0%, 0.4);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      z-index: 100;
+      animation: slideUp 0.3s ease-out;
+    }
+    
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: hsla(222, 47%, 6%, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+    }
+    
+    .modal-content {
+      animation: scaleIn 0.2s ease-out;
+    }
+    
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: hsl(215 28% 14%); border-radius: 3px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: hsl(215 20% 55%); }
+    
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      background: hsl(217 91% 60%);
+      color: hsl(222 47% 6%);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary:hover { background: hsl(217 91% 55%); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      background: hsl(215 28% 14%);
+      color: hsl(210 40% 98%);
+      font-size: 0.875rem;
+      border: 1px solid hsla(215, 28%, 17%, 0.5);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover { background: hsla(215, 28%, 14%, 0.8); }
+    
+    .input-field {
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      background: hsl(215 28% 14%);
+      border: 1px solid hsla(215, 28%, 17%, 0.5);
+      color: hsl(210 40% 98%);
+      font-size: 0.875rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .input-field:focus {
+      box-shadow: 0 0 0 2px hsla(217, 91%, 60%, 0.5);
+    }
+    .input-field::placeholder { color: hsl(215 20% 55%); }
+    
+    .drawing-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      cursor: crosshair;
+    }
+    
+    .color-btn {
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .color-btn:hover { transform: scale(1.1); }
+    .color-btn.active { border-color: hsl(210 40% 98%); transform: scale(1.1); }
+
+    [contenteditable] { white-space: pre-wrap; }
+    
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="dark">
+  <div id="app" class="flex flex-col h-screen overflow-hidden">
+    <!-- Header -->
+    <header class="glass-panel-elevated border-b border-border/50 sticky top-0 z-40">
+      <div class="flex items-center justify-between px-6 py-3">
+        <div class="flex items-center gap-3">
+          <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-purple-500 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+            </svg>
+          </div>
+          <h1 class="text-xl font-semibold tracking-tight">
+            <span class="text-gradient">CourseMinds</span>
+            <span class="text-muted-foreground font-normal ml-1">Pro</span>
+          </h1>
+        </div>
+
+        <nav class="flex items-center gap-1 bg-muted/50 p-1 rounded-lg">
+          <button onclick="setView('editor')" id="tab-editor" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all bg-primary text-primary-foreground shadow-lg">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            Course Editor
+          </button>
+          <button onclick="setView('library')" id="tab-library" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all text-muted-foreground hover:text-foreground hover:bg-muted">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Media Library
+          </button>
+          <button onclick="setView('presenter')" id="tab-presenter" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all text-muted-foreground hover:text-foreground hover:bg-muted">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            Presenter
+          </button>
+        </nav>
+
+        <button onclick="openSettings()" class="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-hidden">
+      <!-- Editor View -->
+      <div id="view-editor" class="flex h-full">
+        <!-- Sidebar -->
+        <aside class="w-72 h-full glass-panel border-r border-border/50 flex flex-col">
+          <div class="p-4 border-b border-border/50">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Courses</h2>
+              <button onclick="showAddCourseInput()" class="p-1.5 rounded-md hover:bg-muted transition-colors text-primary">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              </button>
+            </div>
+            <div id="add-course-input" class="hidden flex gap-2">
+              <input type="text" id="new-course-name" placeholder="Course name..." class="input-field flex-1 py-2 px-3 text-sm" onkeydown="if(event.key==='Enter')addCourse()">
+              <button onclick="addCourse()" class="btn-primary px-3 py-2 text-sm">Add</button>
+            </div>
+          </div>
+          <div id="course-tree" class="flex-1 overflow-y-auto scrollbar-thin p-2"></div>
+        </aside>
+
+        <!-- Editor Main -->
+        <div id="editor-main" class="flex-1 flex flex-col overflow-hidden"></div>
+      </div>
+
+      <!-- Library View -->
+      <div id="view-library" class="hidden flex h-full">
+        <aside class="w-64 glass-panel border-r border-border/50 flex flex-col">
+          <div class="p-4 border-b border-border/50">
+            <h2 class="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Drop Media Here</h2>
+          </div>
+          <div id="library-tree" class="flex-1 overflow-y-auto scrollbar-thin p-2"></div>
+        </aside>
+        <div class="flex-1 flex flex-col overflow-hidden">
+          <div class="p-4 border-b border-border/50 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+              <h2 class="font-semibold">Media Library</h2>
+              <span id="media-count" class="text-sm text-muted-foreground">0 files</span>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="selectFolder()" class="btn-secondary">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                Select Folder
+              </button>
+              <button onclick="rescanFolder()" id="resync-btn" class="btn-primary hidden">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Resync
+              </button>
+            </div>
+          </div>
+          <div id="media-grid" class="flex-1 overflow-y-auto scrollbar-thin p-4"></div>
+        </div>
+      </div>
+
+      <!-- Presenter View -->
+      <div id="view-presenter" class="hidden flex-1 flex flex-col relative overflow-hidden">
+        <canvas id="drawing-canvas" class="drawing-canvas pointer-events-none"></canvas>
+        
+        <!-- Drawing Toolbar -->
+        <div class="absolute top-4 left-1/2 -translate-x-1/2 z-50">
+          <div class="glass-panel-elevated flex items-center gap-2 px-4 py-2">
+            <button onclick="toggleDrawing()" id="draw-toggle" class="p-2 rounded-lg transition-colors hover:bg-muted">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </button>
+            <div class="w-px h-6 bg-border"></div>
+            <div class="flex gap-1" id="color-buttons">
+              <button onclick="setPenColor('#3b82f6')" class="color-btn active" style="background:#3b82f6"></button>
+              <button onclick="setPenColor('#ef4444')" class="color-btn" style="background:#ef4444"></button>
+              <button onclick="setPenColor('#22c55e')" class="color-btn" style="background:#22c55e"></button>
+              <button onclick="setPenColor('#f59e0b')" class="color-btn" style="background:#f59e0b"></button>
+              <button onclick="setPenColor('#8b5cf6')" class="color-btn" style="background:#8b5cf6"></button>
+              <button onclick="setPenColor('#ffffff')" class="color-btn" style="background:#ffffff"></button>
+            </div>
+            <div class="w-px h-6 bg-border"></div>
+            <div class="flex items-center gap-1">
+              <button onclick="changePenSize(-1)" class="p-1.5 hover:bg-muted rounded">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
+              </button>
+              <span id="pen-size" class="text-xs w-6 text-center">3</span>
+              <button onclick="changePenSize(1)" class="p-1.5 hover:bg-muted rounded">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              </button>
+            </div>
+            <div class="w-px h-6 bg-border"></div>
+            <button onclick="clearCanvas()" class="p-2 rounded-lg hover:bg-muted transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="presenter-content" class="flex-1 overflow-y-auto p-8 pb-48"></div>
+        <div id="media-carousel" class="hidden absolute bottom-0 left-0 right-0 glass-panel-elevated border-t border-border/50 p-4"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden">
+    <div class="modal-backdrop" onclick="closeSettings()"></div>
+    <div class="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+      <div class="glass-panel-elevated w-full max-w-lg mx-4 modal-content pointer-events-auto">
+        <div class="flex items-center justify-between p-6 border-b border-border/50">
+          <h2 class="text-xl font-semibold">Settings</h2>
+          <button onclick="closeSettings()" class="p-2 rounded-lg hover:bg-muted transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="p-6 space-y-6">
+          <div class="space-y-3">
+            <label class="flex items-center gap-2 text-sm font-medium">
+              <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+              Assets Folder
+            </label>
+            <div id="folder-status" class="flex gap-2">
+              <button onclick="selectFolder()" class="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-muted hover:bg-muted/80 border border-border/50 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                <span id="folder-name">Select Folder</span>
+              </button>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <label class="flex items-center gap-2 text-sm font-medium">
+              <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              OpenAI / Gemini API Key
+            </label>
+            <p class="text-xs text-muted-foreground">Used for AI-powered content generation. Your key is stored locally.</p>
+            <div class="flex gap-2">
+              <input type="password" id="api-key-input" placeholder="sk-... or AIza..." class="input-field flex-1">
+              <button onclick="saveApiKey()" class="btn-primary">Save</button>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 border-t border-border/50">
+          <p class="text-xs text-muted-foreground text-center">CourseMinds Pro — All data stored locally in your browser</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Selection Modal -->
+  <div id="media-modal" class="hidden">
+    <div class="modal-backdrop" onclick="closeMediaModal()"></div>
+    <div class="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+      <div class="glass-panel-elevated w-full max-w-2xl mx-4 max-h-[80vh] overflow-hidden modal-content pointer-events-auto">
+        <div class="flex items-center justify-between p-4 border-b border-border/50">
+          <h3 class="font-semibold">Select Media</h3>
+          <button onclick="closeMediaModal()" class="p-2 hover:bg-muted rounded-lg transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="media-modal-grid" class="p-4 overflow-y-auto max-h-[60vh]"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script>
+    // ==================== STATE ====================
+    const state = {
+      currentView: 'editor',
+      courses: [],
+      selectedCourseId: null,
+      selectedTopicId: null,
+      mediaItems: [],
+      folderHandle: null,
+      apiKey: '',
+      expandedCourses: new Set(),
+      drawingEnabled: false,
+      penColor: '#3b82f6',
+      penSize: 3,
+      isDrawing: false,
+      draggedMediaId: null
+    };
+
+    // ==================== PERSISTENCE ====================
+    function saveState() {
+      const toSave = {
+        courses: state.courses,
+        selectedCourseId: state.selectedCourseId,
+        selectedTopicId: state.selectedTopicId,
+        apiKey: state.apiKey,
+        expandedCourses: [...state.expandedCourses]
+      };
+      localStorage.setItem('courseminds-state', JSON.stringify(toSave));
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('courseminds-state'));
+        if (saved) {
+          state.courses = saved.courses || [];
+          state.selectedCourseId = saved.selectedCourseId;
+          state.selectedTopicId = saved.selectedTopicId;
+          state.apiKey = saved.apiKey || '';
+          state.expandedCourses = new Set(saved.expandedCourses || []);
+          document.getElementById('api-key-input').value = state.apiKey;
+        }
+      } catch (e) { console.log('Failed to load state'); }
+    }
+
+    // ==================== UTILITIES ====================
+    function generateId() { return Math.random().toString(36).substring(2, 15); }
+
+    function showToast(message, type = 'info') {
+      const icons = {
+        success: '<svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+        error: '<svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+        info: '<svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+      };
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `${icons[type]}<span class="text-sm font-medium">${message}</span>`;
+      document.getElementById('toast-container').appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // ==================== VIEWS ====================
+    function setView(view) {
+      state.currentView = view;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-primary', 'text-primary-foreground', 'shadow-lg');
+        btn.classList.add('text-muted-foreground', 'hover:text-foreground', 'hover:bg-muted');
+      });
+      const activeTab = document.getElementById(`tab-${view}`);
+      activeTab.classList.add('bg-primary', 'text-primary-foreground', 'shadow-lg');
+      activeTab.classList.remove('text-muted-foreground', 'hover:text-foreground', 'hover:bg-muted');
+
+      document.getElementById('view-editor').classList.toggle('hidden', view !== 'editor');
+      document.getElementById('view-library').classList.toggle('hidden', view !== 'library');
+      document.getElementById('view-presenter').classList.toggle('hidden', view !== 'presenter');
+
+      if (view === 'library') renderLibraryView();
+      if (view === 'presenter') renderPresenterView();
+    }
+
+    // ==================== COURSES ====================
+    function showAddCourseInput() {
+      document.getElementById('add-course-input').classList.remove('hidden');
+      document.getElementById('new-course-name').focus();
+    }
+
+    function addCourse() {
+      const input = document.getElementById('new-course-name');
+      const title = input.value.trim();
+      if (!title) return;
+      
+      const course = { id: generateId(), title, description: '', topics: [], createdAt: Date.now(), updatedAt: Date.now() };
+      state.courses.push(course);
+      state.selectedCourseId = course.id;
+      state.selectedTopicId = null;
+      input.value = '';
+      document.getElementById('add-course-input').classList.add('hidden');
+      saveState();
+      renderCourseTree();
+      renderEditorMain();
+      showToast(`Course "${title}" created`, 'success');
+    }
+
+    function toggleCourse(courseId) {
+      if (state.expandedCourses.has(courseId)) {
+        state.expandedCourses.delete(courseId);
+      } else {
+        state.expandedCourses.add(courseId);
+      }
+      saveState();
+      renderCourseTree();
+    }
+
+    function selectCourse(courseId) {
+      state.selectedCourseId = courseId;
+      state.selectedTopicId = null;
+      saveState();
+      renderCourseTree();
+      renderEditorMain();
+    }
+
+    function deleteCourse(courseId) {
+      if (!confirm('Delete this course?')) return;
+      const course = state.courses.find(c => c.id === courseId);
+      state.courses = state.courses.filter(c => c.id !== courseId);
+      if (state.selectedCourseId === courseId) { state.selectedCourseId = null; state.selectedTopicId = null; }
+      saveState();
+      renderCourseTree();
+      renderEditorMain();
+      showToast(`Course "${course.title}" deleted`, 'info');
+    }
+
+    function addTopic(courseId) {
+      const title = prompt('Topic name:');
+      if (!title || !title.trim()) return;
+      const course = state.courses.find(c => c.id === courseId);
+      if (!course) return;
+      const topic = { id: generateId(), title: title.trim(), content: '', attachedMedia: [] };
+      course.topics.push(topic);
+      state.expandedCourses.add(courseId);
+      state.selectedCourseId = courseId;
+      state.selectedTopicId = topic.id;
+      saveState();
+      renderCourseTree();
+      renderEditorMain();
+      showToast(`Topic "${title}" added`, 'success');
+    }
+
+    function selectTopic(courseId, topicId) {
+      state.selectedCourseId = courseId;
+      state.selectedTopicId = topicId;
+      saveState();
+      renderCourseTree();
+      renderEditorMain();
+    }
+
+    function deleteTopic(courseId, topicId) {
+      if (!confirm('Delete this topic?')) return;
+      const course = state.courses.find(c => c.id === courseId);
+      if (!course) return;
+      course.topics = course.topics.filter(t => t.id !== topicId);
+      if (state.selectedTopicId === topicId) state.selectedTopicId = null;
+      saveState();
+      renderCourseTree();
+      renderEditorMain();
+      showToast('Topic deleted', 'info');
+    }
+
+    function renderCourseTree() {
+      const container = document.getElementById('course-tree');
+      if (state.courses.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-muted-foreground text-sm py-8 px-4">
+            <svg class="w-8 h-8 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <p>No courses yet</p>
+            <p class="text-xs mt-1">Click + to create your first course</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.courses.map(course => {
+        const isExpanded = state.expandedCourses.has(course.id);
+        const isSelected = state.selectedCourseId === course.id && !state.selectedTopicId;
+        return `
+          <div class="mb-1">
+            <div class="tree-item group ${isSelected ? 'active' : ''}">
+              <button onclick="toggleCourse('${course.id}')" class="p-0.5 hover:bg-muted/50 rounded">
+                <svg class="w-4 h-4 transition-transform ${isExpanded ? 'rotate-90' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+              </button>
+              <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+              <span class="flex-1 truncate cursor-pointer" onclick="selectCourse('${course.id}')">${course.title}</span>
+              <button onclick="event.stopPropagation();addTopic('${course.id}')" class="opacity-0 group-hover:opacity-100 p-1 hover:bg-muted rounded transition-opacity">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              </button>
+              <button onclick="event.stopPropagation();deleteCourse('${course.id}')" class="opacity-0 group-hover:opacity-100 p-1 hover:bg-red-500/20 hover:text-red-500 rounded transition-opacity">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+            ${isExpanded ? `
+              <div class="ml-6 mt-1 space-y-1">
+                ${course.topics.length === 0 ? '<p class="text-xs text-muted-foreground px-4 py-2">No topics</p>' : course.topics.map(topic => `
+                  <div class="tree-item group pl-4 ${state.selectedTopicId === topic.id ? 'active' : ''}" onclick="selectTopic('${course.id}','${topic.id}')">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <span class="flex-1 truncate">${topic.title}</span>
+                    <button onclick="event.stopPropagation();deleteTopic('${course.id}','${topic.id}')" class="opacity-0 group-hover:opacity-100 p-1 hover:bg-red-500/20 hover:text-red-500 rounded transition-opacity">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    // ==================== EDITOR ====================
+    function renderEditorMain() {
+      const container = document.getElementById('editor-main');
+      const course = state.courses.find(c => c.id === state.selectedCourseId);
+      const topic = course?.topics.find(t => t.id === state.selectedTopicId);
+
+      if (topic) {
+        const attachedMedia = state.mediaItems.filter(m => topic.attachedMedia.includes(m.id));
+        container.innerHTML = `
+          <div class="flex-1 p-6 overflow-y-auto scrollbar-thin">
+            <div class="max-w-3xl mx-auto">
+              <div class="mb-6">
+                <h2 class="text-2xl font-bold mb-2">${topic.title}</h2>
+                <p class="text-sm text-muted-foreground">Course: ${course.title}</p>
+              </div>
+              <div class="flex gap-2 mb-4">
+                <button onclick="openMediaModal()" class="btn-secondary">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                  Link Media
+                </button>
+                <button onclick="generateContent()" id="generate-btn" class="btn-primary">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                  Generate Content
+                </button>
+              </div>
+              <div id="topic-editor" class="editor-content prose prose-invert prose-sm max-w-none" contenteditable="true" oninput="saveTopicContent()">${topic.content || '<p>Start writing your content here...</p>'}</div>
+              ${attachedMedia.length > 0 ? `
+                <div class="mt-6">
+                  <h3 class="text-sm font-medium text-muted-foreground mb-3">Attached Media</h3>
+                  <div class="grid grid-cols-3 gap-3">
+                    ${attachedMedia.map(m => `
+                      <div class="media-grid-item p-2">
+                        ${m.type === 'image' ? `<img src="${m.url}" alt="${m.displayName}" class="w-full h-24 object-cover rounded">` : `<video src="${m.url}" class="w-full h-24 object-cover rounded"></video>`}
+                        <p class="text-xs text-muted-foreground truncate mt-1">${m.displayName}</p>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>`;
+      } else if (course) {
+        container.innerHTML = `
+          <div class="flex-1 flex items-center justify-center">
+            <div class="text-center">
+              <svg class="w-16 h-16 mx-auto mb-4 text-primary/50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+              <h2 class="text-xl font-semibold mb-2">${course.title}</h2>
+              <p class="text-muted-foreground mb-4">${course.topics.length} topic${course.topics.length !== 1 ? 's' : ''}</p>
+              <p class="text-sm text-muted-foreground">Select a topic from the sidebar to start editing</p>
+            </div>
+          </div>`;
+      } else {
+        container.innerHTML = `
+          <div class="flex-1 flex items-center justify-center">
+            <div class="text-center max-w-md">
+              <div class="h-20 w-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center">
+                <svg class="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+              </div>
+              <h2 class="text-2xl font-bold mb-3">Welcome to CourseMinds Pro</h2>
+              <p class="text-muted-foreground mb-6">Create and organize your courses with ease. Start by creating your first course.</p>
+              <button onclick="showAddCourseInput();document.getElementById('new-course-name').value='My First Course';addCourse()" class="btn-primary px-6 py-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Create Your First Course
+              </button>
+            </div>
+          </div>`;
+      }
+    }
+
+    function saveTopicContent() {
+      const editor = document.getElementById('topic-editor');
+      if (!editor) return;
+      const course = state.courses.find(c => c.id === state.selectedCourseId);
+      const topic = course?.topics.find(t => t.id === state.selectedTopicId);
+      if (topic) {
+        topic.content = editor.innerHTML;
+        saveState();
+      }
+    }
+
+    async function generateContent() {
+      if (!state.apiKey) { showToast('Please add an API key in Settings first', 'error'); return; }
+      const course = state.courses.find(c => c.id === state.selectedCourseId);
+      const topic = course?.topics.find(t => t.id === state.selectedTopicId);
+      if (!topic) return;
+
+      const btn = document.getElementById('generate-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Generating...';
+
+      try {
+        const isOpenAI = state.apiKey.startsWith('sk-');
+        let generatedContent = '';
+
+        if (isOpenAI) {
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.apiKey}` },
+            body: JSON.stringify({
+              model: 'gpt-3.5-turbo',
+              messages: [
+                { role: 'system', content: 'You are a helpful course content creator. Generate educational content based on the topic provided.' },
+                { role: 'user', content: `Write educational content for a topic titled "${topic.title}" in the course "${course.title}". Keep it concise but informative. Use bullet points and clear headings.` }
+              ],
+              max_tokens: 500
+            })
+          });
+          if (!res.ok) throw new Error('API request failed');
+          const data = await res.json();
+          generatedContent = data.choices[0].message.content;
+        } else {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${state.apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `Write educational content for a topic titled "${topic.title}" in the course "${course.title}". Keep it concise but informative.` }] }] })
+          });
+          if (!res.ok) throw new Error('API request failed');
+          const data = await res.json();
+          generatedContent = data.candidates[0].content.parts[0].text;
+        }
+
+        const htmlContent = generatedContent.replace(/\n\n/g, '</p><p>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/^- /gm, '• ');
+        topic.content = `<p>${htmlContent}</p>`;
+        saveState();
+        renderEditorMain();
+        showToast('Content generated successfully', 'success');
+      } catch (e) {
+        showToast('Failed to generate content. Check your API key.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg> Generate Content';
+      }
+    }
+
+    // ==================== MEDIA ====================
+    async function selectFolder() {
+      if (!('showDirectoryPicker' in window)) {
+        showToast('File System Access API not supported. Use Chrome or Edge.', 'error');
+        return;
+      }
+      try {
+        state.folderHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        document.getElementById('folder-name').textContent = `Selected: ${state.folderHandle.name}`;
+        document.getElementById('resync-btn').classList.remove('hidden');
+        showToast('Folder selected successfully', 'success');
+        await rescanFolder();
+      } catch (e) {
+        if (e.name !== 'AbortError') showToast('Failed to select folder', 'error');
+      }
+    }
+
+    async function rescanFolder() {
+      if (!state.folderHandle) return;
+      const imageExts = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg', '.bmp'];
+      const videoExts = ['.mp4', '.webm', '.mov', '.avi', '.mkv'];
+      state.mediaItems = [];
+
+      async function scanDir(handle, path = '') {
+        for await (const entry of handle.values()) {
+          if (entry.kind === 'file') {
+            const ext = entry.name.toLowerCase().substring(entry.name.lastIndexOf('.'));
+            let type = null;
+            if (imageExts.includes(ext)) type = 'image';
+            if (videoExts.includes(ext)) type = 'video';
+            if (type) {
+              const file = await entry.getFile();
+              const url = URL.createObjectURL(file);
+              state.mediaItems.push({
+                id: `${path}${entry.name}`.replace(/[^a-zA-Z0-9]/g, '_'),
+                name: entry.name,
+                displayName: entry.name.substring(0, entry.name.lastIndexOf('.')),
+                type, url, fileHandle: entry
+              });
+            }
+          } else if (entry.kind === 'directory') {
+            await scanDir(entry, `${path}${entry.name}/`);
+          }
+        }
+      }
+
+      try {
+        await scanDir(state.folderHandle);
+        showToast(`Synced ${state.mediaItems.length} media files`, 'success');
+        if (state.currentView === 'library') renderLibraryView();
+      } catch (e) {
+        showToast('Failed to scan folder', 'error');
+      }
+    }
+
+    function renderLibraryView() {
+      // Render tree
+      const tree = document.getElementById('library-tree');
+      tree.innerHTML = state.courses.length === 0 
+        ? '<div class="text-center text-muted-foreground text-sm py-8 px-4"><p>No courses yet</p><p class="text-xs mt-1">Create a course in the Editor tab</p></div>'
+        : state.courses.map(course => `
+          <div class="mb-1">
+            <div class="tree-item cursor-pointer" onclick="this.nextElementSibling.classList.toggle('hidden')">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+              <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+              <span class="flex-1 truncate">${course.title}</span>
+            </div>
+            <div class="ml-6 mt-1 space-y-1">
+              ${course.topics.map(t => `
+                <div class="tree-item pl-4" ondragover="event.preventDefault();this.classList.add('bg-primary/20')" ondragleave="this.classList.remove('bg-primary/20')" ondrop="event.preventDefault();this.classList.remove('bg-primary/20');dropMedia('${course.id}','${t.id}')">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span class="flex-1 truncate">${t.title}</span>
+                  ${t.attachedMedia.length > 0 ? `<span class="text-xs bg-primary/20 text-primary px-1.5 py-0.5 rounded">${t.attachedMedia.length}</span>` : ''}
+                </div>
+              `).join('')}
+              ${course.topics.length === 0 ? '<p class="text-xs text-muted-foreground px-4 py-2">No topics</p>' : ''}
+            </div>
+          </div>
+        `).join('');
+
+      // Render grid
+      document.getElementById('media-count').textContent = `${state.mediaItems.length} file${state.mediaItems.length !== 1 ? 's' : ''}`;
+      const grid = document.getElementById('media-grid');
+      
+      if (state.mediaItems.length === 0) {
+        grid.innerHTML = `
+          <div class="flex-1 flex items-center justify-center h-full">
+            <div class="text-center max-w-md">
+              <div class="h-20 w-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center">
+                <svg class="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              </div>
+              <h2 class="text-xl font-bold mb-3">No Media Yet</h2>
+              <p class="text-muted-foreground mb-6">${'showDirectoryPicker' in window ? 'Select a local folder containing images and videos to sync your media library.' : 'File System Access API is not supported in this browser. Please use Chrome or Edge.'}</p>
+              ${'showDirectoryPicker' in window ? '<button onclick="selectFolder()" class="btn-primary px-6 py-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>Select Assets Folder</button>' : ''}
+            </div>
+          </div>`;
+      } else {
+        grid.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          ${state.mediaItems.map(m => `
+            <div class="media-grid-item" draggable="true" ondragstart="state.draggedMediaId='${m.id}'">
+              <div class="aspect-square overflow-hidden">
+                ${m.type === 'image' ? `<img src="${m.url}" alt="${m.displayName}" class="w-full h-full object-cover" loading="lazy">` : `
+                  <div class="relative w-full h-full">
+                    <video src="${m.url}" class="w-full h-full object-cover"></video>
+                    <div class="absolute inset-0 flex items-center justify-center bg-black/30">
+                      <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                  </div>
+                `}
+              </div>
+              <div class="p-2"><p class="text-xs text-muted-foreground truncate">${m.displayName}</p></div>
+            </div>
+          `).join('')}
+        </div>`;
+      }
+    }
+
+    function dropMedia(courseId, topicId) {
+      if (!state.draggedMediaId) return;
+      const course = state.courses.find(c => c.id === courseId);
+      const topic = course?.topics.find(t => t.id === topicId);
+      if (!topic) return;
+      if (!topic.attachedMedia.includes(state.draggedMediaId)) {
+        topic.attachedMedia.push(state.draggedMediaId);
+        saveState();
+        const media = state.mediaItems.find(m => m.id === state.draggedMediaId);
+        showToast(`Media linked: ${media?.displayName}`, 'success');
+        renderLibraryView();
+      }
+      state.draggedMediaId = null;
+    }
+
+    function openMediaModal() {
+      document.getElementById('media-modal').classList.remove('hidden');
+      const grid = document.getElementById('media-modal-grid');
+      if (state.mediaItems.length === 0) {
+        grid.innerHTML = `<div class="text-center py-12 text-muted-foreground"><svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg><p>No media in library</p><p class="text-sm">Sync a folder in Settings to add media</p></div>`;
+      } else {
+        grid.innerHTML = `<div class="grid grid-cols-3 gap-3">${state.mediaItems.map(m => `
+          <button onclick="addMediaToCurrentTopic('${m.id}')" class="media-grid-item p-2 text-left">
+            ${m.type === 'image' ? `<img src="${m.url}" alt="${m.displayName}" class="w-full h-24 object-cover rounded">` : `<video src="${m.url}" class="w-full h-24 object-cover rounded"></video>`}
+            <p class="text-xs text-muted-foreground truncate mt-1">${m.displayName}</p>
+          </button>
+        `).join('')}</div>`;
+      }
+    }
+
+    function closeMediaModal() { document.getElementById('media-modal').classList.add('hidden'); }
+
+    function addMediaToCurrentTopic(mediaId) {
+      const course = state.courses.find(c => c.id === state.selectedCourseId);
+      const topic = course?.topics.find(t => t.id === state.selectedTopicId);
+      if (!topic) return;
+      if (!topic.attachedMedia.includes(mediaId)) {
+        topic.attachedMedia.push(mediaId);
+        saveState();
+        const media = state.mediaItems.find(m => m.id === mediaId);
+        showToast(`Media linked: ${media?.displayName}`, 'success');
+        renderEditorMain();
+      }
+      closeMediaModal();
+    }
+
+    // ==================== PRESENTER ====================
+    function renderPresenterView() {
+      const course = state.courses.find(c => c.id === state.selectedCourseId);
+      const topic = course?.topics.find(t => t.id === state.selectedTopicId);
+      const content = document.getElementById('presenter-content');
+      const carousel = document.getElementById('media-carousel');
+
+      if (!topic) {
+        content.innerHTML = `
+          <div class="flex-1 flex items-center justify-center h-full">
+            <div class="text-center max-w-md">
+              <div class="h-20 w-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center">
+                <svg class="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              </div>
+              <h2 class="text-2xl font-bold mb-3">Presenter Mode</h2>
+              <p class="text-muted-foreground mb-6">Select a topic from the Course Editor to start presenting.</p>
+              ${state.courses.length > 0 ? `
+                <div class="mt-6 text-left">
+                  <h3 class="text-sm font-medium text-muted-foreground mb-3">Quick Select:</h3>
+                  <div class="space-y-2 max-h-64 overflow-y-auto">
+                    ${state.courses.map(c => `
+                      <div class="glass-panel p-3">
+                        <div class="flex items-center gap-2 text-sm font-medium mb-2">
+                          <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                          ${c.title}
+                        </div>
+                        <div class="space-y-1 ml-6">
+                          ${c.topics.map(t => `<button onclick="state.selectedCourseId='${c.id}';state.selectedTopicId='${t.id}';saveState();renderPresenterView()" class="block w-full text-left px-2 py-1 rounded text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">${t.title}</button>`).join('')}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>`;
+        carousel.classList.add('hidden');
+        return;
+      }
+
+      const attachedMedia = state.mediaItems.filter(m => topic.attachedMedia.includes(m.id));
+      content.innerHTML = `
+        <div class="max-w-4xl mx-auto">
+          <h1 class="text-4xl font-bold mb-2">${topic.title}</h1>
+          <p class="text-muted-foreground mb-8">${course.title}</p>
+          <div class="prose prose-invert prose-lg max-w-none">${topic.content || '<p>No content yet.</p>'}</div>
+        </div>`;
+
+      if (attachedMedia.length > 0) {
+        carousel.classList.remove('hidden');
+        carousel.innerHTML = `
+          <div class="flex gap-3 overflow-x-auto scrollbar-thin pb-2">
+            ${attachedMedia.map((m, i) => `
+              <div class="flex-shrink-0 w-24 h-16 rounded-lg overflow-hidden border-2 ${i === 0 ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'} transition-all cursor-pointer">
+                ${m.type === 'image' ? `<img src="${m.url}" alt="${m.displayName}" class="w-full h-full object-cover">` : `<video src="${m.url}" class="w-full h-full object-cover"></video>`}
+              </div>
+            `).join('')}
+          </div>`;
+      } else {
+        carousel.classList.add('hidden');
+      }
+
+      setupCanvas();
+    }
+
+    // ==================== DRAWING ====================
+    let canvas, ctx;
+
+    function setupCanvas() {
+      canvas = document.getElementById('drawing-canvas');
+      ctx = canvas.getContext('2d');
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDraw);
+      canvas.addEventListener('mouseleave', stopDraw);
+      canvas.addEventListener('touchstart', startDraw);
+      canvas.addEventListener('touchmove', draw);
+      canvas.addEventListener('touchend', stopDraw);
+    }
+
+    function resizeCanvas() {
+      if (!canvas) return;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function toggleDrawing() {
+      state.drawingEnabled = !state.drawingEnabled;
+      canvas.classList.toggle('pointer-events-none', !state.drawingEnabled);
+      document.getElementById('draw-toggle').classList.toggle('bg-primary', state.drawingEnabled);
+      document.getElementById('draw-toggle').classList.toggle('text-primary-foreground', state.drawingEnabled);
+    }
+
+    function startDraw(e) {
+      if (!state.drawingEnabled) return;
+      state.isDrawing = true;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+      const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.strokeStyle = state.penColor;
+      ctx.lineWidth = state.penSize;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
+
+    function draw(e) {
+      if (!state.isDrawing || !state.drawingEnabled) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+      const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+
+    function stopDraw() { state.isDrawing = false; }
+
+    function setPenColor(color) {
+      state.penColor = color;
+      document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelector(`.color-btn[style*="${color}"]`)?.classList.add('active');
+    }
+
+    function changePenSize(delta) {
+      state.penSize = Math.max(1, Math.min(20, state.penSize + delta));
+      document.getElementById('pen-size').textContent = state.penSize;
+    }
+
+    function clearCanvas() {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // ==================== SETTINGS ====================
+    function openSettings() { document.getElementById('settings-modal').classList.remove('hidden'); }
+    function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
+    function saveApiKey() {
+      state.apiKey = document.getElementById('api-key-input').value;
+      saveState();
+      showToast('API key saved', 'success');
+    }
+
+    // ==================== INIT ====================
+    function init() {
+      loadState();
+      renderCourseTree();
+      renderEditorMain();
+    }
+
+    init();
+  </script>
+</body>
+</html>

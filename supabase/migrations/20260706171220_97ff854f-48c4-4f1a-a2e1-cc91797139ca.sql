@@ -1,0 +1,1 @@
+ALTER TABLE public.topic_frames ADD COLUMN IF NOT EXISTS background_url text;

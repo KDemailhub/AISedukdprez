@@ -1,0 +1,13 @@
+REVOKE EXECUTE ON FUNCTION public.has_role(uuid, app_role) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.is_super_admin(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.current_tenant_slug(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.can_write_tenant(uuid, text) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.can_see_tenant(uuid, text) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.tenant_of_topic(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.tenant_of_folder(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.tenant_of_album(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.tenant_of_media(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.check_rate_limit(uuid, text, integer) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.check_and_increment_ai_usage(uuid) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.update_updated_at_column() FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM anon, authenticated;

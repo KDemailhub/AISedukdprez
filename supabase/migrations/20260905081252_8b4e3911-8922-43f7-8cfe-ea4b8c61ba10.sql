@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.set_admin_name_from_profile() FROM PUBLIC, anon, authenticated;

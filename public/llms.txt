@@ -1,0 +1,7 @@
+# inKD
+
+> Multi-tenant presentation, podcast and knowledge platform with AI-assisted course authoring.
+
+inKD is a private workspace application. All content lives behind authentication and is scoped to the signed-in user's tenant — there are no public marketing pages to crawl. This file exists only to declare the app's name and access model to AI crawlers.
+
+## Optional

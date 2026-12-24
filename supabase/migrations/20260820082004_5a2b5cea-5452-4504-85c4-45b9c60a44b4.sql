@@ -1,0 +1,2 @@
+ALTER TABLE public.email_outbox DROP CONSTRAINT IF EXISTS email_outbox_status_check;
+ALTER TABLE public.email_outbox ADD CONSTRAINT email_outbox_status_check CHECK (status = ANY (ARRAY['queued'::text,'sending'::text,'sent'::text,'failed'::text,'suppressed'::text]));

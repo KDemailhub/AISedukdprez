@@ -1,0 +1,958 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@400;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 47% 6%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 8%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 10%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 6%;
+
+    --secondary: 215 28% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 215 28% 14%;
+    --muted-foreground: 215 20% 55%;
+
+    --accent: 217 91% 60%;
+    --accent-foreground: 222 47% 6%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 98%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 210 40% 98%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 222 47% 6%;
+
+    --border: 215 28% 17%;
+    --input: 215 28% 17%;
+    --ring: 217 91% 60%;
+
+    --radius: 0.75rem;
+
+    /* Custom gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%) 0%, hsl(250 91% 65%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsla(215 28% 17% / 0.8) 0%, hsla(215 28% 14% / 0.6) 100%);
+    --gradient-subtle: linear-gradient(180deg, hsla(217 91% 60% / 0.1) 0%, hsla(217 91% 60% / 0.02) 100%);
+
+    /* Multi-layer hue-tinted shadows (contact + mid + ambient) */
+    --shadow-glow: 0 0 40px -10px hsl(217 91% 60% / 0.3);
+    --shadow-card: 0 1px 2px hsla(222 65% 3% / 0.45), 0 6px 16px -4px hsla(222 60% 4% / 0.42), 0 14px 28px -10px hsla(217 55% 6% / 0.34);
+    --shadow-elevated: 0 2px 6px hsla(222 70% 3% / 0.5), 0 12px 28px -6px hsla(222 65% 4% / 0.52), 0 24px 48px -12px hsla(217 65% 8% / 0.42);
+
+    --sidebar-background: 222 47% 7%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 222 47% 6%;
+    --sidebar-accent: 215 28% 14%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 215 28% 17%;
+    --sidebar-ring: 217 91% 60%;
+  }
+
+  /* ── Emerald Prestige: deep emerald + soft gold, quiet-luxury theme ── */
+  [data-theme="emerald"] {
+    --background: 165 60% 6%;
+    --foreground: 45 42% 94%;
+
+    --card: 166 52% 9%;
+    --card-foreground: 45 42% 94%;
+
+    --popover: 166 52% 11%;
+    --popover-foreground: 45 42% 94%;
+
+    --primary: 43 52% 55%;
+    --primary-foreground: 165 60% 8%;
+
+    --secondary: 165 38% 15%;
+    --secondary-foreground: 45 42% 94%;
+
+    --muted: 165 34% 13%;
+    --muted-foreground: 150 14% 66%;
+
+    --accent: 162 66% 26%;
+    --accent-foreground: 45 42% 94%;
+
+    --destructive: 4 66% 47%;
+    --destructive-foreground: 45 42% 96%;
+
+    --success: 158 62% 34%;
+    --success-foreground: 45 42% 96%;
+
+    --warning: 38 78% 52%;
+    --warning-foreground: 165 60% 8%;
+
+    --border: 165 32% 18%;
+    --input: 165 32% 18%;
+    --ring: 43 52% 55%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(162 66% 26%) 0%, hsl(43 52% 55%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsla(165 38% 15% / 0.82) 0%, hsla(165 34% 12% / 0.62) 100%);
+    --gradient-subtle: linear-gradient(180deg, hsla(43 52% 55% / 0.10) 0%, hsla(43 52% 55% / 0.02) 100%);
+
+    --shadow-glow: 0 0 44px -12px hsl(43 52% 55% / 0.35);
+    --shadow-card: 0 1px 2px hsla(165 80% 3% / 0.5), 0 6px 18px -4px hsla(165 75% 3% / 0.48), 0 14px 30px -10px hsla(162 60% 5% / 0.36);
+    --shadow-elevated: 0 2px 6px hsla(165 85% 2% / 0.56), 0 12px 30px -6px hsla(165 80% 3% / 0.58), 0 26px 52px -14px hsla(43 38% 12% / 0.34);
+
+    --sidebar-background: 165 58% 7%;
+    --sidebar-foreground: 45 42% 94%;
+    --sidebar-primary: 43 52% 55%;
+    --sidebar-primary-foreground: 165 60% 8%;
+    --sidebar-accent: 165 34% 13%;
+    --sidebar-accent-foreground: 45 42% 94%;
+    --sidebar-border: 165 32% 18%;
+    --sidebar-ring: 43 52% 55%;
+  }
+
+  /* ── Clinical Teal: light, clean, medical-professional theme ── */
+  [data-theme="clinical"] {
+    --background: 200 40% 98%;
+    --foreground: 205 45% 14%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 205 45% 14%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 205 45% 14%;
+
+    --primary: 187 82% 33%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 200 34% 94%;
+    --secondary-foreground: 205 45% 18%;
+
+    --muted: 200 32% 95%;
+    --muted-foreground: 205 16% 42%;
+
+    --accent: 211 84% 46%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 68% 48%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 162 62% 34%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 36 88% 46%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 202 28% 87%;
+    --input: 202 28% 87%;
+    --ring: 187 82% 33%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(187 82% 33%) 0%, hsl(211 84% 46%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsla(0 0% 100% / 0.92) 0%, hsla(200 40% 96% / 0.78) 100%);
+    --gradient-subtle: linear-gradient(180deg, hsla(187 82% 33% / 0.08) 0%, hsla(187 82% 33% / 0.01) 100%);
+
+    --shadow-glow: 0 0 40px -14px hsl(187 82% 33% / 0.35);
+    --shadow-card: 0 1px 2px hsla(200 50% 18% / 0.06), 0 4px 12px -2px hsla(195 55% 22% / 0.09), 0 12px 24px -8px hsla(187 60% 24% / 0.11);
+    --shadow-elevated: 0 2px 6px hsla(200 50% 18% / 0.08), 0 10px 24px -4px hsla(195 55% 22% / 0.13), 0 22px 44px -12px hsla(187 65% 22% / 0.16);
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 205 45% 16%;
+    --sidebar-primary: 187 82% 33%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 200 34% 95%;
+    --sidebar-accent-foreground: 205 45% 16%;
+    --sidebar-border: 202 28% 88%;
+    --sidebar-ring: 187 82% 33%;
+
+    color-scheme: light;
+  }
+
+  /* ── Custom: user-chosen brand hue on a light or dark base ── */
+  [data-theme="custom"] {
+    --brand-h: 187;
+    --brand-s: 72%;
+  }
+
+  [data-theme="custom"][data-base="light"] {
+    --background: var(--brand-h) 30% 98%;
+    --foreground: var(--brand-h) 30% 13%;
+
+    --card: 0 0% 100%;
+    --card-foreground: var(--brand-h) 30% 13%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: var(--brand-h) 30% 13%;
+
+    --primary: var(--brand-h) var(--brand-s) 36%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: var(--brand-h) 24% 94%;
+    --secondary-foreground: var(--brand-h) 30% 18%;
+
+    --muted: var(--brand-h) 22% 95%;
+    --muted-foreground: var(--brand-h) 12% 42%;
+
+    --accent: var(--brand-h) var(--brand-s) 46%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 68% 48%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 162 62% 34%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 36 88% 46%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: var(--brand-h) 20% 87%;
+    --input: var(--brand-h) 20% 87%;
+    --ring: var(--brand-h) var(--brand-s) 36%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(var(--brand-h) var(--brand-s) 36%) 0%, hsl(calc(var(--brand-h) + 28) var(--brand-s) 48%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsla(0 0% 100% / 0.92) 0%, hsla(var(--brand-h) 30% 96% / 0.78) 100%);
+    --gradient-subtle: linear-gradient(180deg, hsla(var(--brand-h) var(--brand-s) 36% / 0.08) 0%, hsla(var(--brand-h) var(--brand-s) 36% / 0.01) 100%);
+
+    --shadow-glow: 0 0 40px -14px hsl(var(--brand-h) var(--brand-s) 36% / 0.35);
+    --shadow-card: 0 1px 2px hsla(var(--brand-h) 38% 18% / 0.06), 0 4px 12px -2px hsla(var(--brand-h) 44% 22% / 0.09), 0 12px 24px -8px hsla(var(--brand-h) 52% 24% / 0.11);
+    --shadow-elevated: 0 2px 6px hsla(var(--brand-h) 38% 18% / 0.08), 0 10px 24px -4px hsla(var(--brand-h) 46% 22% / 0.13), 0 22px 44px -12px hsla(var(--brand-h) 55% 22% / 0.16);
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: var(--brand-h) 30% 16%;
+    --sidebar-primary: var(--brand-h) var(--brand-s) 36%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: var(--brand-h) 24% 95%;
+    --sidebar-accent-foreground: var(--brand-h) 30% 16%;
+    --sidebar-border: var(--brand-h) 20% 88%;
+    --sidebar-ring: var(--brand-h) var(--brand-s) 36%;
+
+    color-scheme: light;
+  }
+
+  [data-theme="custom"][data-base="dark"] {
+    --background: var(--brand-h) 38% 6%;
+    --foreground: var(--brand-h) 20% 97%;
+
+    --card: var(--brand-h) 34% 9%;
+    --card-foreground: var(--brand-h) 20% 97%;
+
+    --popover: var(--brand-h) 34% 11%;
+    --popover-foreground: var(--brand-h) 20% 97%;
+
+    --primary: var(--brand-h) var(--brand-s) 58%;
+    --primary-foreground: var(--brand-h) 45% 8%;
+
+    --secondary: var(--brand-h) 24% 17%;
+    --secondary-foreground: var(--brand-h) 20% 97%;
+
+    --muted: var(--brand-h) 22% 14%;
+    --muted-foreground: var(--brand-h) 14% 62%;
+
+    --accent: var(--brand-h) var(--brand-s) 58%;
+    --accent-foreground: var(--brand-h) 45% 8%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+
+    --success: 142 66% 40%;
+    --success-foreground: 0 0% 98%;
+
+    --warning: 38 92% 52%;
+    --warning-foreground: var(--brand-h) 45% 8%;
+
+    --border: var(--brand-h) 22% 18%;
+    --input: var(--brand-h) 22% 18%;
+    --ring: var(--brand-h) var(--brand-s) 58%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(var(--brand-h) var(--brand-s) 52%) 0%, hsl(calc(var(--brand-h) + 32) var(--brand-s) 62%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsla(var(--brand-h) 24% 17% / 0.82) 0%, hsla(var(--brand-h) 22% 13% / 0.62) 100%);
+    --gradient-subtle: linear-gradient(180deg, hsla(var(--brand-h) var(--brand-s) 58% / 0.10) 0%, hsla(var(--brand-h) var(--brand-s) 58% / 0.02) 100%);
+
+    --shadow-glow: 0 0 44px -12px hsl(var(--brand-h) var(--brand-s) 58% / 0.32);
+    --shadow-card: 0 1px 2px hsla(var(--brand-h) 65% 3% / 0.5), 0 6px 18px -4px hsla(var(--brand-h) 60% 3% / 0.48), 0 14px 30px -10px hsla(var(--brand-h) 55% 6% / 0.36);
+    --shadow-elevated: 0 2px 6px hsla(var(--brand-h) 70% 2% / 0.55), 0 12px 30px -6px hsla(var(--brand-h) 65% 3% / 0.58), 0 24px 48px -12px hsla(var(--brand-h) 60% 8% / 0.42);
+
+    --sidebar-background: var(--brand-h) 38% 7%;
+    --sidebar-foreground: var(--brand-h) 20% 97%;
+    --sidebar-primary: var(--brand-h) var(--brand-s) 58%;
+    --sidebar-primary-foreground: var(--brand-h) 45% 8%;
+    --sidebar-accent: var(--brand-h) 22% 14%;
+    --sidebar-accent-foreground: var(--brand-h) 20% 97%;
+    --sidebar-border: var(--brand-h) 22% 18%;
+    --sidebar-ring: var(--brand-h) var(--brand-s) 58%;
+
+    color-scheme: dark;
+  }
+}
+
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  /* Typography polish — tighter display tracking, balanced headlines, clean hierarchy */
+  h1, h2, h3, h4 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    /* Prevent iOS pull-to-refresh from hijacking canvas / stage drags. */
+    overscroll-behavior-y: contain;
+    /* Belt-and-braces against 100vh clipping under mobile URL bars. */
+    min-height: 100dvh;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Remove double-tap zoom delay on interactive elements */
+  button, a, [role="button"], input, select, textarea {
+    touch-action: manipulation;
+  }
+
+  /* Ensure icon-only buttons meet the 44×44 touch target minimum on
+     touch devices without changing the visual size on desktop. */
+  @media (hover: none) and (pointer: coarse) {
+    button[data-mobile-tap="tight"] { min-width: 44px; min-height: 44px; }
+    /* Reserve room for iOS home indicator on fullscreen shells. */
+    .mobile-safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .mobile-safe-top    { padding-top:    env(safe-area-inset-top,    0px); }
+  }
+
+  code, pre {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+@layer components {
+  /* Apple-style continuous-curvature squircles (progressive native CSS corner-shape
+     in modern Chromium with smooth optical border-radius fallback everywhere else). */
+  .squircle-sm {
+    border-radius: 10px;
+  }
+  .squircle {
+    border-radius: 14px;
+  }
+  .squircle-lg {
+    border-radius: 18px;
+  }
+  .squircle-xl {
+    border-radius: 24px;
+  }
+  @supports (corner-shape: squircle) {
+    .squircle-sm {
+      border-radius: 12px;
+      corner-shape: squircle;
+    }
+    .squircle {
+      border-radius: 18px;
+      corner-shape: squircle;
+    }
+    .squircle-lg {
+      border-radius: 24px;
+      corner-shape: squircle;
+    }
+    .squircle-xl {
+      border-radius: 32px;
+      corner-shape: squircle;
+    }
+  }
+
+  /* Equal-width digits for counters, timers, percentages, and metrics */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Instant tactile press acknowledgement (<100ms response) */
+  .tap-press {
+    transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, border-color 150ms ease, box-shadow 180ms ease;
+  }
+  .tap-press:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .glass-panel {
+    @apply bg-card/85 backdrop-blur-xl border border-border/50 squircle;
+    box-shadow: var(--shadow-card);
+  }
+
+  .glass-panel-elevated {
+    @apply bg-card/95 backdrop-blur-xl border border-border/60 squircle;
+    box-shadow: var(--shadow-elevated);
+    will-change: transform;
+  }
+
+  .glow-border {
+    @apply relative;
+  }
+
+  .glow-border::before {
+    content: '';
+    @apply absolute -inset-px squircle opacity-0 transition-opacity duration-300;
+    background: var(--gradient-primary);
+    z-index: -1;
+  }
+
+  .glow-border:hover::before {
+    @apply opacity-50;
+  }
+
+  .text-gradient {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .media-grid-item {
+    @apply relative overflow-hidden squircle border border-border/50 bg-muted/30
+           transition-all duration-200 hover:border-primary/50 cursor-pointer;
+    box-shadow: var(--shadow-card);
+  }
+
+  .media-grid-item:hover {
+    box-shadow: var(--shadow-elevated);
+    transform: translateY(-2px);
+  }
+
+  .media-grid-item:active {
+    transform: scale(0.985);
+  }
+
+  /* Display typography — tighter tracking, crisper rendering for titles */
+  .text-display {
+    letter-spacing: -0.022em;
+    font-feature-settings: 'ss01', 'cv01';
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Unified card elevation — one shadow/border recipe, gentle hover lift */
+  .card-lift {
+    box-shadow: var(--shadow-card);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-elevated);
+    border-color: hsl(var(--primary) / 0.35);
+  }
+
+  .tree-item {
+    @apply flex items-center gap-2 px-3 py-2 rounded-lg text-sm cursor-pointer
+           transition-all duration-200 text-muted-foreground hover:text-foreground hover:bg-muted/50;
+  }
+
+  .tree-item.active {
+    @apply bg-primary/10 text-primary border-l-2 border-primary;
+  }
+
+  .editor-content {
+    @apply min-h-[200px] p-4 rounded-lg bg-muted/30 border border-border/50 
+           focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50
+           transition-all duration-200;
+  }
+
+  .media-placeholder {
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-primary/20 
+           text-primary text-sm cursor-pointer hover:bg-primary/30 transition-colors;
+  }
+
+  .media-embed {
+    @apply inline-block mx-1 my-2 max-w-xs rounded-lg overflow-hidden border border-border/50
+           bg-muted/30 transition-transform hover:scale-[1.02];
+  }
+
+  /* Presenter content - preserve all inline styles from WYSIWYG editor */
+  .prose-content {
+    word-wrap: break-word;
+  }
+  
+  .prose-content p {
+    margin-bottom: 1em;
+  }
+  
+  .prose-content font,
+  .prose-content span,
+  .prose-content b,
+  .prose-content strong,
+  .prose-content i,
+  .prose-content em,
+  .prose-content u {
+    /* Allow inline styles from editor to take precedence */
+  }
+  
+  .prose-content font[size="2"] { font-size: 0.75rem; }
+  .prose-content font[size="3"] { font-size: 1rem; }
+  .prose-content font[size="5"] { font-size: 1.5rem; }
+  .prose-content font[size="6"] { font-size: 2rem; }
+  .prose-content font[size="7"] { font-size: 2.5rem; }
+
+  .prose-content ul { list-style: disc; padding-left: 1.5rem; margin: 0.5em 0; }
+  .prose-content ol { list-style: decimal; padding-left: 1.5rem; margin: 0.5em 0; }
+  .prose-content li { margin: 0.15em 0; }
+  .prose-content blockquote {
+    border-left: 4px solid hsl(var(--primary));
+    padding: 0.5rem 1rem;
+    margin: 0.75em 0;
+    background: hsl(var(--primary) / 0.08);
+    border-radius: 0 8px 8px 0;
+    font-style: italic;
+  }
+
+  .drawing-canvas {
+    @apply absolute inset-0 z-50 cursor-crosshair;
+  }
+
+  .toast-notification {
+    @apply fixed bottom-4 right-4 px-4 py-3 rounded-lg bg-card border border-border/50
+           shadow-lg backdrop-blur-xl flex items-center gap-3 animate-slide-up;
+  }
+}
+
+@layer utilities {
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out forwards;
+  }
+
+  /* Module-switch micro-motion: quiet fade+rise, never bouncy */
+  .animate-view-in {
+    animation: viewIn 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes viewIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.2s ease-out forwards;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.2s ease-out forwards;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted));
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground));
+  }
+
+  .stage-wave-bar {
+    animation: stageWave 980ms ease-in-out infinite alternate;
+  }
+
+  @keyframes stageWave {
+    from { transform: scaleY(0.45); opacity: 0.45; }
+    to { transform: scaleY(1.08); opacity: 0.95; }
+  }
+
+  .stage-frame-premium img,
+  .stage-frame-premium video,
+  [data-topic-card] img,
+  [data-topic-card] video {
+    image-rendering: auto;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+}
+
+/* Presenter template styling — Prezi-inspired */
+.presenter-template-view .template-two-col {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.presenter-template-view .template-two-col > * {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.presenter-template-view img,
+.presenter-template-view video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px -4px hsl(0 0% 0% / 0.3);
+}
+
+.presenter-template-view .template-media-slot img {
+  border-radius: 12px;
+  box-shadow: 0 8px 32px -8px hsl(var(--primary) / 0.25);
+  transition: transform 0.3s ease;
+}
+
+.presenter-template-view .template-media-slot img:hover {
+  transform: scale(1.02);
+}
+
+.presenter-template-view .template-hero-img img {
+  border-radius: 16px;
+  box-shadow: 0 12px 40px -12px hsl(var(--primary) / 0.3);
+}
+
+.presenter-template-view .template-quote-block {
+  border-left: 4px solid hsl(var(--primary));
+  padding: 1.25rem 1.75rem;
+  background: hsl(var(--primary) / 0.06);
+  border-radius: 0 12px 12px 0;
+  backdrop-filter: blur(8px);
+}
+
+.presenter-template-view .template-timeline-track {
+  border-left: 3px solid hsl(var(--primary));
+  position: relative;
+}
+
+.presenter-template-view .template-timeline-track div > div[style*="border-radius:50%"] {
+  box-shadow: 0 0 12px hsl(var(--primary) / 0.4);
+}
+
+.presenter-content h1 {
+  text-shadow: 0 2px 20px hsl(var(--primary) / 0.15);
+}
+
+/* Quote / letter block themes — applied via .quote-theme-<name> on <blockquote>.
+   Editor + presenter share the same look. */
+.quote-theme-classic {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  background: #f7f1e3;
+  color: #2b1d0e;
+  border-left: 6px double #8a6a2b;
+  padding: 1.5rem 2rem;
+  border-radius: 8px;
+  font-style: italic;
+  line-height: 1.7;
+}
+.quote-theme-modern {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  border-left: 4px solid hsl(var(--primary));
+  padding: 1.25rem 1.5rem;
+  border-radius: 10px;
+}
+.quote-theme-highlight {
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(250 91% 65%));
+  color: #ffffff;
+  padding: 1.75rem 2rem;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px -12px hsl(var(--primary) / 0.5);
+  font-weight: 500;
+  border-left: none;
+}
+.quote-theme-handwritten {
+  font-family: 'Caveat', 'Segoe Script', cursive;
+  background: #fffdf6;
+  color: #1a1a1a;
+  padding: 1.5rem 2rem;
+  border-radius: 6px;
+  font-size: 1.35em;
+  line-height: 1.5;
+  border-left: 3px solid #d4a017;
+}
+.quote-theme-minimal {
+  background: transparent;
+  border-left: 3px solid hsl(var(--primary));
+  padding: 0.5rem 1.25rem;
+  color: hsl(var(--foreground));
+  font-style: italic;
+}
+
+/* Text template scoped styles — applied via inline <style> inside .inkd-text-template
+   so heading/body/accent colors from TextTemplates take effect only in the editor container. */
+
+
+/* High-quality image rendering for canvas frames and slide backgrounds.
+   Browsers default to nearest-neighbor when the layout is smaller than the
+   natural image size; forcing high-quality/optimize-contrast keeps
+   photographic backgrounds crisp instead of pixelated when the cinematic
+   camera zooms in on a topic card. */
+[data-topic-card],
+[data-topic-card] img,
+[data-topic-card] video {
+  image-rendering: auto;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+.slide-content,
+.slide-content img,
+.slide-content video,
+.presenter-bg-image {
+  image-rendering: auto;
+}
+
+/* ── Free placement stage ────────────────────────────────────────────────
+   Topic content authored in "Free placement" mode is stored inside the topic
+   HTML as an absolutely-positioned 16:9 stage. These rules make it render
+   identically in the editor, Presenter, Cinematic, Podcast and the offline
+   export (which mirrors this block in its own <style>). */
+.inkd-stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  /* Container queries let every child scale with the stage width, so the
+     authored layout is preserved pixel-proportionally on desktop, mobile,
+     Presenter, Cinematic, Podcast and the offline export. */
+  container-type: inline-size;
+  font-size: 2.4cqw;
+  line-height: 1.35;
+}
+.inkd-stage .inkd-stage-item {
+  position: absolute;
+  overflow: hidden;
+  word-break: break-word;
+  font-size: 1em;
+  padding: 0.4em;
+}
+/* The zoom wrapper added at render time must not collapse the image box,
+   otherwise stage images size against an empty inline-block and stretch. */
+.inkd-stage .inkd-stage-item > .inkd-zoomable,
+.inkd-stage .inkd-stage-item > p > .inkd-zoomable {
+  display: block;
+  width: 100%;
+  height: 100%;
+  line-height: 0;
+}
+.inkd-stage .inkd-stage-item > img,
+.inkd-stage .inkd-stage-item > p > img,
+.inkd-stage .inkd-stage-item .inkd-zoomable > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+/* Typography inside the stage is expressed in em so it tracks the stage size
+   rather than the surrounding Presenter/editor font size. */
+.inkd-stage .inkd-stage-item h1 { font-size: 2em; line-height: 1.15; margin: 0 0 0.3em; font-weight: 700; }
+.inkd-stage .inkd-stage-item h2 { font-size: 1.6em; line-height: 1.2; margin: 0 0 0.3em; font-weight: 700; }
+.inkd-stage .inkd-stage-item h3 { font-size: 1.3em; line-height: 1.25; margin: 0 0 0.3em; font-weight: 600; }
+.inkd-stage .inkd-stage-item p,
+.inkd-stage .inkd-stage-item li { font-size: 1em; margin: 0 0 0.5em; }
+.inkd-stage .inkd-stage-item ul,
+.inkd-stage .inkd-stage-item ol { padding-left: 1.2em; margin: 0 0 0.5em; }
+.inkd-stage .inkd-stage-item p:last-child { margin-bottom: 0; }
+@supports not (container-type: inline-size) {
+  .inkd-stage { font-size: clamp(11px, 2.4vw, 34px); }
+}
+
+
+/* Inline images inside flowing rich-text content */
+.img-resize-wrap { position: relative; }
+.img-resize-wrap.is-selected { outline: 2px solid hsl(var(--primary)); }
+
+/* Keep a free-placement stage fully visible (letterboxed) inside the
+   Presenter / Cinematic / Podcast surfaces instead of overflowing. */
+.presenter-content .inkd-stage,
+.prose-content .inkd-stage {
+  max-width: min(100%, calc(70vh * 16 / 9));
+}
+@media (max-width: 767px) {
+  .presenter-content .inkd-stage,
+  .prose-content .inkd-stage { max-width: 100%; }
+}
+
+/* ---------------------------------------------------------------------------
+   Tap-to-enlarge cue. Slide images are wrapped in `.inkd-zoomable` at render
+   time (never in stored content) so a small magnifier badge marks them as
+   openable. Desktop keeps the zoom cursor; touch devices get the visible cue.
+--------------------------------------------------------------------------- */
+.inkd-zoomable {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  cursor: zoom-in;
+}
+.inkd-zoomable > img { cursor: zoom-in; pointer-events: auto !important; }
+.inkd-zoomable::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  pointer-events: none;
+  background-color: rgba(10, 12, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3M11 8v6M8 11h6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 15px 15px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  opacity: 0.9;
+}
+.inkd-zoomable:hover::after { opacity: 1; }
+
+/* Flowing slide content uses one authored coordinate system everywhere. The
+   editor remains comfortably editable while preview/playback surfaces fit the
+   same stored widths without browser-specific CSS `zoom` geometry. */
+.inkd-flowing-content {
+  width: var(--inkd-authored-width, 736px);
+  max-width: 100%;
+}
+.inkd-flowing-content img,
+.inkd-flowing-content .img-resize-wrap {
+  max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------------
+   Edge nudge — brief light sweep + pill shown when ←/→ reaches the end of the
+   media on the current slide, cueing ↑/↓ for slide changes.
+--------------------------------------------------------------------------- */
+@keyframes inkd-edge-sweep-in {
+  0%   { opacity: 0; }
+  25%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes inkd-edge-pill-in {
+  0%   { opacity: 0; transform: translate(-50%, 8px); }
+  20%  { opacity: 1; transform: translate(-50%, 0); }
+  80%  { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 4px); }
+}
+.inkd-edge-sweep { animation: inkd-edge-sweep-in 1.3s ease-out forwards; }
+.inkd-edge-pill  { animation: inkd-edge-pill-in 1.3s ease-out forwards; }
+
+/* Directional module view transitions — compositor-only transform + opacity */
+@keyframes inkd-view-forward {
+  from { opacity: 0; transform: translate3d(10px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes inkd-view-backward {
+  from { opacity: 0; transform: translate3d(-10px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.animate-view-forward {
+  animation: inkd-view-forward 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-view-backward {
+  animation: inkd-view-backward 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Keynote-style progressive build-in-steps reveal inside Presenter */
+.inkd-build-item {
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.inkd-build-hidden {
+  opacity: 0 !important;
+  transform: translate3d(0, 10px, 0) !important;
+  pointer-events: none !important;
+}
+.inkd-build-visible {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) !important;
+}
+
+/* Forgiving taps — invisible hit-area expansion around compact controls */
+.tap-cushion {
+  position: relative;
+}
+.tap-cushion::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: inherit;
+}
+
+/* Optical centering for play triangles (visual center sits ~1.5px right of geometric center) */
+.optical-play {
+  transform: translateX(1.5px);
+}
+
+/* Soft horizontal strips — smooth touch momentum + gentle snap + contained overscroll */
+.soft-strip {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+}
+.soft-strip > * {
+  scroll-snap-align: start;
+}
+
+/* 5-second Undo snackbar countdown bar */
+@keyframes inkd-undo-countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inkd-edge-pill { animation: inkd-edge-sweep-in 1.3s ease-out forwards; transform: translate(-50%, 0); }
+  .animate-view-forward,
+  .animate-view-backward {
+    animation: none !important;
+  }
+  .inkd-build-item,
+  .tap-press {
+    transition: none !important;
+  }
+}

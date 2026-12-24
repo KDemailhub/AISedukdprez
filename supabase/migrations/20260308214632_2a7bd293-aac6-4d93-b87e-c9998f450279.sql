@@ -1,0 +1,1 @@
+ALTER TABLE knowledge_resources ADD CONSTRAINT knowledge_resources_unique_entry UNIQUE (course_id, resource_type, resource_id);

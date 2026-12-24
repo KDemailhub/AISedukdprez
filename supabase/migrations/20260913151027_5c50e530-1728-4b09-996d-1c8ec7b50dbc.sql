@@ -1,0 +1,2 @@
+ALTER TABLE public.topic_script_translations DROP CONSTRAINT IF EXISTS topic_script_translations_status_check;
+ALTER TABLE public.topic_script_translations ADD CONSTRAINT topic_script_translations_status_check CHECK (status IN ('draft','ready','failed'));

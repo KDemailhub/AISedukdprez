@@ -1,0 +1,9 @@
+project_id = "hbpsprsemmjpflgnshym"
+
+[functions]
+  [functions.access-request-otp]
+    verify_jwt = false
+  [functions.access-request-verify]
+    verify_jwt = false
+  [functions.auth-email-hook]
+    verify_jwt = false

@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>__TITLE__ — Offline Canvas</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: #050510; color: #e5e7eb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+    #viewport { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
+    #world { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; backface-visibility: hidden; }
+    #world.animated { transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+    .canvas-bg { position: absolute; inset: 0; image-rendering: auto; }
+    .frame { position: absolute; border-radius: 24px; overflow: hidden; box-shadow: 0 40px 120px rgba(0,0,0,0.48), 0 0 0 1px rgba(255,255,255,0.06) inset; background: transparent; }
+    .frame-bg { position: absolute; inset: 0; background: #0f1120; pointer-events: none; }
+    .frame-inner { position: absolute; inset: 0; padding: 56px 64px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 24px; overflow: hidden; z-index: 1; }
+    /* Explicit media row keeps the text region from being squeezed and stops
+       the rail from claiming leftover space. */
+    .frame-inner.has-media { grid-template-rows: auto minmax(0, 1fr) 200px; }
+    .frame-title { font-size: 44px; font-weight: 700; letter-spacing: -0.02em; margin: 0; color: #f9fafb; line-height: 1.1; flex: 0 0 auto; }
+    /* Topic HTML is authored in a fixed 736px editor column (embedded images
+       carry pixel widths relative to it), so it is re-rendered at that width
+       and zoomed to the frame — identical proportions to the editor. */
+    .frame-content .authored { width: var(--authored-width, 736px); zoom: var(--authored-zoom, 1); }
+    /* Tap-to-enlarge cue: touch devices have no hover cursor, so mark images. */
+    .authored img { cursor: zoom-in; }
+    .frame-content img { cursor: zoom-in; }
+    .frame-stage img { cursor: zoom-in; }
+    .frame-content { font-size: 20px; line-height: 1.55; color: #d1d5db; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-right: 6px; }
+    .frame-content::-webkit-scrollbar { width: 6px; }
+    .frame-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 4px; }
+    .frame-content::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.32); }
+    .frame-content :is(h1,h2,h3,h4) { color: #f9fafb; margin: 0.6em 0 0.3em; }
+    .frame-content img { max-width: 100%; border-radius: 8px; }
+    /* Free-placement stage: full-bleed, no title chrome, proportional type. */
+    .frame-inner.is-stage { padding: 0; grid-template-rows: minmax(0, 1fr); gap: 0; }
+    .frame-inner.is-stage .frame-title { display: none; }
+    .frame-stage { position: relative; width: 100%; height: 100%; overflow: hidden; color: #e5e7eb; display: flex; align-items: center; justify-content: center; }
+    .frame-stage > .inkd-stage { width: 100%; max-height: 100%; }
+
+    /* Media rail: a single bounded row so it can never collide with, or be
+       squeezed by, the text region above it. Scrolls horizontally when full. */
+    .frame-media { display: flex; gap: 12px; height: 100%; min-height: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+    .frame-media::-webkit-scrollbar { height: 6px; }
+    .frame-media::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 4px; }
+    .frame-media .cell { position: relative; flex: 0 0 auto; height: 100%; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: #0b0b16; border: 1px solid rgba(255,255,255,0.07); cursor: pointer; scroll-snap-align: start; }
+    .frame-media img, .frame-media video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .frame-media .doc { display: flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 12px; text-align: center; padding: 8px; }
+    .subframe { position: absolute; border-radius: 20px; background: #1e2036; border: 1px solid rgba(255,255,255,0.08); padding: 28px 32px; color: #e5e7eb; overflow: hidden; }
+    .subframe .lbl { font-weight: 600; font-size: 20px; }
+    /* Slim vertical rail docked to the right edge, auto-dimming when idle. */
+    #chrome { position: fixed; z-index: 10; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; align-items: center; background: rgba(10,12,20,0.92); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; padding: 8px 5px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); transition: opacity 0.35s ease; }
+    #chrome.idle { opacity: 0.18; }
+    #chrome:hover, #chrome:focus-within { opacity: 1; }
+    #chrome button { background: transparent; color: #e5e7eb; border: 0; width: 34px; height: 34px; padding: 0; border-radius: 999px; font-size: 14px; line-height: 1; cursor: pointer; font-weight: 500; display: flex; align-items: center; justify-content: center; }
+    #chrome button:hover { background: rgba(255,255,255,0.08); }
+    #chrome button:disabled { opacity: 0.4; cursor: default; }
+    #counter { font-variant-numeric: tabular-nums; color: #9ca3af; font-size: 10px; line-height: 1.2; width: 38px; text-align: center; word-break: break-word; padding: 2px 0; }
+    #title-badge { position: fixed; top: 20px; left: 20px; z-index: 10; background: #0a0c14; border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; padding: 8px 16px; font-size: 13px; color: #d1d5db; }
+    #fs-btn { position: fixed; top: 20px; right: 20px; z-index: 10; background: #0a0c14; border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; padding: 8px 12px; color: #e5e7eb; cursor: pointer; font-size: 13px; }
+    #zoom-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.94); display: none; align-items: center; justify-content: center; padding: 40px; }
+    #zoom-overlay.open { display: flex; }
+    #zoom-body { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #zoom-overlay img, #zoom-overlay video { max-width: 100%; max-height: 100%; object-fit: contain; }
+    #zoom-overlay .close { position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.1); border: 0; color: #fff; border-radius: 999px; width: 40px; height: 40px; cursor: pointer; font-size: 18px; }
+    /* Presenter tool overlays */
+    #laser { position: fixed; z-index: 9999; width: 20px; height: 20px; border-radius: 50%; pointer-events: none; display: none;
+      background: radial-gradient(circle, #ff2b3d 0%, #ff2b3d 30%, rgba(255,43,61,0.5) 60%, transparent 80%);
+      box-shadow: 0 0 24px 6px rgba(255,43,61,0.75), 0 0 60px 12px rgba(255,43,61,0.35); transform: translate(-50%, -50%); }
+    #spotlight { position: fixed; inset: 0; z-index: 9998; pointer-events: none; display: none; }
+    #blank { position: fixed; inset: 0; z-index: 10000; display: none; cursor: pointer; }
+    /* Status pill: must outrank blackout (z 10000) and read on black or white. */
+    #overlay-status { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 10050;
+      display: none; pointer-events: none; padding: 8px 16px; border-radius: 999px;
+      background: rgba(23,23,23,0.95); color: #fff; font-size: 13px; font-weight: 500;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,0.9), 0 8px 24px rgba(0,0,0,0.5); }
+    #draw-backdrop { position: fixed; inset: 0; z-index: 9996; display: none; pointer-events: none; }
+    #draw-canvas { position: fixed; z-index: 9997; display: none; touch-action: none; cursor: crosshair; outline: 1px dashed rgba(120,200,255,0.55); outline-offset: -1px; }
+    /* Movable drawing dock — parks bottom-left by default, drag by the grip. */
+    #draw-tools { position: fixed; left: 16px; top: auto; bottom: 96px; z-index: 10001; display: none; flex-direction: column; gap: 6px; width: 66px; background: rgba(10,12,20,0.92); border: 1px solid rgba(255,255,255,0.10); border-radius: 18px; padding: 8px 6px; align-items: center; box-shadow: 0 18px 40px rgba(0,0,0,0.45); max-height: calc(100vh - 32px); overflow-y: auto; }
+    #draw-tools.on { display: flex; }
+    #draw-tools.collapsed .dock-body { display: none; }
+    #draw-tools button { background: transparent; color: #e5e7eb; border: 0; padding: 6px 8px; border-radius: 10px; cursor: pointer; font-size: 13px; min-height: 34px; width: 100%; }
+    #draw-tools button:hover { background: rgba(255,255,255,0.08); }
+    #draw-tools button.on { background: #6366f1; color: #fff; }
+    #draw-tools button[disabled] { opacity: 0.35; cursor: default; }
+    #draw-tools .dock-body { display: flex; flex-direction: column; gap: 6px; width: 100%; align-items: center; }
+    #draw-tools .row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
+    #draw-tools .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; min-height: 22px; }
+    #draw-tools .swatch.on { border-color: #fff; }
+    #draw-tools #draw-grip { cursor: grab; color: #9aa3b2; touch-action: none; }
+    #draw-tools, #draw-tools * { touch-action: manipulation; }
+    #draw-save-menu { position: fixed; z-index: 10002; display: none; flex-direction: column; gap: 4px; background: rgba(10,12,20,0.96); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 6px; min-width: 190px; }
+    #draw-save-menu.on { display: flex; }
+    #draw-save-menu button { background: transparent; color: #e5e7eb; border: 0; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; text-align: left; }
+    #draw-save-menu button:hover { background: rgba(255,255,255,0.08); }
+    #help { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 11; background: #0a0c14; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 16px; color: #d1d5db; font-size: 12px; display: none; max-width: 90vw; }
+    #help.on { display: block; }
+    #help kbd { background: rgba(255,255,255,0.1); border-radius: 4px; padding: 1px 6px; font-family: inherit; font-size: 11px; }
+    .frame.clickable { cursor: pointer; }
+    @media (max-width: 640px) {
+      /* On phones a right rail eats too much of the stage — dock a compact bar. */
+      #chrome { flex-direction: row; right: auto; top: auto; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 5px 8px; gap: 2px; }
+      #chrome button { width: 32px; height: 32px; font-size: 13px; }
+      #counter { width: auto; min-width: 58px; font-size: 11px; }
+      #title-badge, #fs-btn { font-size: 12px; padding: 6px 10px; top: 12px; }
+      #title-badge { left: 12px; max-width: calc(100vw - 100px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #fs-btn { right: 12px; }
+    }
+
+  /* Free placement stage — mirrors src/index.css so exported decks match. */
+  .inkd-stage { position: relative; width: 100%; max-width: 100%; margin-inline: auto; aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size; font-size: 2.4cqw; line-height: 1.35; }
+  .inkd-stage .inkd-stage-item { position: absolute; overflow: hidden; word-break: break-word; font-size: 1em; padding: 0.4em; }
+  .inkd-stage .inkd-stage-item > img, .inkd-stage .inkd-stage-item > p > img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .inkd-stage .inkd-stage-item h1 { font-size: 2em; line-height: 1.15; margin: 0 0 .3em; font-weight: 700; }
+  .inkd-stage .inkd-stage-item h2 { font-size: 1.6em; line-height: 1.2; margin: 0 0 .3em; font-weight: 700; }
+  .inkd-stage .inkd-stage-item h3 { font-size: 1.3em; line-height: 1.25; margin: 0 0 .3em; font-weight: 600; }
+  .inkd-stage .inkd-stage-item p, .inkd-stage .inkd-stage-item li { font-size: 1em; margin: 0 0 .5em; }
+  .inkd-stage .inkd-stage-item ul, .inkd-stage .inkd-stage-item ol { padding-left: 1.2em; margin: 0 0 .5em; }
+  .inkd-stage .inkd-stage-item p:last-child { margin-bottom: 0; }
+  @supports not (container-type: inline-size) { .inkd-stage { font-size: clamp(11px, 2.4vw, 34px); } }
+
+  /* Edge nudge: brief light + pill when ←/→ has no more media on this slide. */
+  #edge-glow { position: fixed; top: 0; bottom: 0; width: 120px; pointer-events: none; opacity: 0; z-index: 70; }
+  #edge-glow.left { left: 0; background: linear-gradient(to right, rgba(120,170,255,.45), transparent); }
+  #edge-glow.right { right: 0; left: auto; background: linear-gradient(to left, rgba(120,170,255,.45), transparent); }
+  #edge-pill { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); z-index: 71;
+    padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 13px;
+    border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(6px); pointer-events: none; opacity: 0; }
+  @keyframes edgeFlash { 0% { opacity: 0 } 20% { opacity: 1 } 80% { opacity: 1 } 100% { opacity: 0 } }
+  .edge-on { animation: edgeFlash 1.3s ease-out forwards; }
+
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="world"></div>
+  </div>
+  <div id="edge-glow"></div>
+  <div id="edge-pill"></div>
+  <div id="title-badge">__TITLE__</div>
+
+  <button id="fs-btn" type="button">⛶ Fullscreen</button>
+  <div id="chrome">
+    <button id="btn-start" type="button" title="First topic (Home)" aria-label="First topic">⤒</button>
+    <button id="btn-prev" type="button" title="Previous topic (↑)" aria-label="Previous topic">▲</button>
+    <span id="counter">1 / 1</span>
+    <button id="btn-next" type="button" title="Next topic (↓ / Space)" aria-label="Next topic">▼</button>
+    <button id="btn-end" type="button" title="Last topic (End)" aria-label="Last topic">⤓</button>
+    <button id="btn-overview" type="button" title="Overview (O)" aria-label="Overview">⊞</button>
+    <button id="btn-help" type="button" title="Shortcuts (?)" aria-label="Shortcuts">?</button>
+  </div>
+  <div id="help">
+    <b>Shortcuts</b> &nbsp;
+    <kbd>↑/↓</kbd> previous/next topic &nbsp;
+    <kbd>Space</kbd> next path step &nbsp;
+    <kbd>←/→</kbd> open attached media (or cycle in zoom) &nbsp;
+    <kbd>Home/End</kbd> first/last &nbsp;
+    <kbd>O</kbd> overview &nbsp;
+    <kbd>L</kbd> laser &nbsp;
+    <kbd>S</kbd> spotlight &nbsp;
+    <kbd>B</kbd> blackout &nbsp;
+    <kbd>W</kbd> whiteout &nbsp;
+    <kbd>D</kbd> draw &nbsp;
+    <kbd>Esc</kbd> close
+  </div>
+  <div id="laser"></div>
+  <div id="spotlight"></div>
+  <div id="draw-backdrop"></div>
+  <canvas id="draw-canvas"></canvas>
+  <div id="draw-tools">
+    <button id="draw-grip" type="button" title="Drag to move the tools" aria-label="Drag to move the drawing tools">⠿</button>
+    <button id="draw-collapse" type="button" title="Collapse / expand tools" aria-label="Collapse or expand the drawing tools">▾</button>
+    <div class="dock-body">
+      <div class="row">
+        <button data-tool="pen" class="on" type="button" title="Pen">✏️</button>
+        <button data-tool="highlighter" type="button" title="Highlighter">🖍️</button>
+        <button data-tool="arrow" type="button" title="Arrow">➚</button>
+        <button data-tool="eraser" type="button" title="Eraser">🧽</button>
+      </div>
+      <div class="row">
+        <button data-color="#ff2b3d" class="swatch on" style="background:#ff2b3d" title="Red"></button>
+        <button data-color="#facc15" class="swatch" style="background:#facc15" title="Yellow"></button>
+        <button data-color="#22d3ee" class="swatch" style="background:#22d3ee" title="Cyan"></button>
+        <button data-color="#ffffff" class="swatch" style="background:#ffffff" title="White"></button>
+      </div>
+      <div class="row">
+        <button data-size="3" type="button" title="Thin">·</button>
+        <button data-size="6" class="on" type="button" title="Medium">•</button>
+        <button data-size="10" type="button" title="Thick">⬤</button>
+        <button data-size="16" type="button" title="Extra thick">⬤</button>
+      </div>
+      <div class="row">
+        <button id="draw-undo" type="button" title="Undo (Ctrl+Z)">↶</button>
+        <button id="draw-redo" type="button" title="Redo (Ctrl+Shift+Z)">↷</button>
+      </div>
+      <button id="draw-bg" type="button" title="Background: keep the slide sharp — click to change">BG: slide</button>
+      <button id="draw-clear" type="button" title="Clear">Clear</button>
+      <button id="draw-save" type="button" title="Save as image or GIF">Save</button>
+      <button id="draw-exit" type="button" title="Exit drawing (D)">Exit</button>
+    </div>
+  </div>
+  <div id="draw-save-menu">
+    <button data-format="png" class="on" type="button">✓ PNG</button>
+    <button data-format="gif" type="button">GIF (still)</button>
+    <button data-format="gif-animated" type="button">GIF (replay)</button>
+    <button id="draw-save-go" type="button" style="background:#6366f1;color:#fff;text-align:center">Download selected</button>
+  </div>
+  <div id="blank"></div>
+  <div id="overlay-status" data-capture-ignore="1" data-presenter-overlay-indicator="1" role="status" aria-live="polite"></div>
+  <div id="zoom-overlay" role="dialog" aria-modal="true">
+    <button class="close" id="zoom-close" type="button" aria-label="Close">✕</button>
+    <div id="zoom-body"></div>
+  </div>
+  <script>
+  (function () {
+    const MANIFEST = /*__MANIFEST_JSON__*/{"version":1,"title":"Untitled","canvas":{"width":8000,"height":5000,"background_color":"#0a0a0a","background_url":null},"topics":[],"frames":[],"subframes":[],"freeFrames":[],"steps":[],"topicMedia":{},"presenter":{"spotlight_radius_px":220,"spotlight_dim_opacity":0.85}};
+    const viewport = document.getElementById("viewport");
+    const world = document.getElementById("world");
+    const counter = document.getElementById("counter");
+    const btnStart = document.getElementById("btn-start");
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
+    const btnEnd = document.getElementById("btn-end");
+    const btnOverview = document.getElementById("btn-overview");
+    const btnHelp = document.getElementById("btn-help");
+    const helpEl = document.getElementById("help");
+    const laserEl = document.getElementById("laser");
+    const spotEl = document.getElementById("spotlight");
+    const blankEl = document.getElementById("blank");
+    const overlayStatusEl = document.getElementById("overlay-status");
+    const drawCanvas = document.getElementById("draw-canvas");
+    const drawTools = document.getElementById("draw-tools");
+    const fsBtn = document.getElementById("fs-btn");
+    const zoomOverlay = document.getElementById("zoom-overlay");
+    const zoomBody = document.getElementById("zoom-body");
+    const zoomClose = document.getElementById("zoom-close");
+
+    const canvas = MANIFEST.canvas || { width: 8000, height: 5000 };
+    const topicById = new Map((MANIFEST.topics || []).map(t => [t.id, t]));
+    const topLevelFrames = (MANIFEST.frames || []).filter(f => !f.parent_frame_id && !f.hidden);
+    const frameById = new Map((MANIFEST.frames || []).map(f => [f.id, f]));
+
+    // --- Build path (mirrors CinematicPresenter logic) ---
+    const path = [{ kind: "overview" }];
+    // frameId/subframeId/freeId → step index (for clickable overview jumps)
+    const stepIndexByRef = new Map();
+    const topLevelIds = new Set(topLevelFrames.map(f => f.id));
+    const sortedSteps = (MANIFEST.steps || []).filter(s => !s.hidden).slice().sort((a, b) => a.step_index - b.step_index);
+    if (sortedSteps.length) {
+      sortedSteps.forEach(s => {
+        if (s.kind === "topic") {
+          const f = (MANIFEST.frames || []).find(x => x.id === s.ref_id);
+          if (!f || f.hidden || !topLevelIds.has(f.id)) return;
+          path.push({ kind: "topic", frameId: f.id, topicId: f.topic_id, x: f.x, y: f.y, w: f.width || 1600, h: f.height || 900, zoom: f.zoom || 1, rotation: f.rotation || 0 });
+          stepIndexByRef.set(f.id, path.length - 1);
+        } else if (s.kind === "subframe") {
+          const sf = (MANIFEST.subframes || []).find(x => x.id === s.ref_id);
+          if (!sf) return;
+          const parentFrame = topLevelFrames.find(f => f.topic_id === sf.topic_id);
+          path.push({ kind: "subframe", topicId: sf.topic_id, parentFrameId: parentFrame && parentFrame.id, x: sf.x, y: sf.y, w: sf.width || 1200, h: sf.height || 700, zoom: sf.zoom || 1, rotation: sf.rotation || 0, label: sf.label });
+          stepIndexByRef.set(sf.id, path.length - 1);
+        } else if (s.kind === "free") {
+          const ff = (MANIFEST.freeFrames || []).find(x => x.id === s.ref_id);
+          if (!ff) return;
+          path.push({ kind: "free", x: ff.x, y: ff.y, w: ff.width, h: ff.height, zoom: ff.zoom || 1, rotation: ff.rotation || 0, label: ff.label });
+          stepIndexByRef.set(ff.id, path.length - 1);
+        }
+      });
+    } else {
+      topLevelFrames.slice().sort((a, b) => (a.order_index || 0) - (b.order_index || 0)).forEach(f => {
+        path.push({ kind: "topic", frameId: f.id, topicId: f.topic_id, x: f.x, y: f.y, w: f.width || 1600, h: f.height || 900, zoom: f.zoom || 1, rotation: f.rotation || 0 });
+        stepIndexByRef.set(f.id, path.length - 1);
+      });
+    }
+
+    // --- Render the world once ---
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+    world.style.width = canvas.width + "px";
+    world.style.height = canvas.height + "px";
+    if (canvas.background_color) world.style.background = canvas.background_color;
+    if (canvas.background_url) {
+      const bg = document.createElement("div");
+      bg.className = "canvas-bg";
+      bg.style.backgroundImage = "url('" + canvas.background_url + "')";
+      bg.style.backgroundRepeat = "repeat";
+      bg.style.backgroundSize = Math.max(640, Math.min(2600, Math.round(Math.sqrt(canvas.width * canvas.height) / Math.max(1, Math.sqrt(topLevelFrames.length) * 0.64)))) + "px auto";
+      bg.style.backgroundPosition = "center";
+      world.appendChild(bg);
+      const bgImg = new Image();
+      bgImg.onload = function () {
+        const natural = Math.max(bgImg.naturalWidth || 0, bgImg.naturalHeight || 0);
+        const density = Math.max(1, Math.sqrt(topLevelFrames.length) * 0.64);
+        const target = Math.round(Math.sqrt(canvas.width * canvas.height) / density);
+        const tile = natural > 0
+          ? Math.max(320, Math.min(natural, target, 2600))
+          : Math.max(640, Math.min(2600, target));
+        bg.style.backgroundSize = tile + "px auto";
+      };
+      bgImg.src = canvas.background_url;
+    }
+
+    function mediaCellHtml(m) {
+      if (!m || !m.url) return "";
+      if (m.type === "image") return '<div class="cell" data-media="' + esc(m.id) + '"><img src="' + esc(m.url) + '" alt="' + esc(m.display_name) + '" /></div>';
+      if (m.type === "video") return '<div class="cell" data-media="' + esc(m.id) + '"><video src="' + esc(m.url) + '" muted></video></div>';
+      return '<div class="cell doc" data-media="' + esc(m.id) + '"><span>' + esc(m.display_name || "Document") + '</span></div>';
+    }
+
+    (MANIFEST.frames || []).forEach(f => {
+      if (f.hidden) return;
+      const topic = topicById.get(f.topic_id);
+      const media = (MANIFEST.topicMedia && MANIFEST.topicMedia[f.topic_id]) || [];
+      const div = document.createElement("div");
+      div.className = "frame clickable";
+      div.dataset.frameId = f.id;
+      div.style.left = f.x + "px";
+      div.style.top = f.y + "px";
+      div.style.width = (f.width || 1600) + "px";
+      div.style.height = (f.height || 900) + "px";
+      if (f.rotation) div.style.transform = "rotate(" + f.rotation + "deg)";
+      // Preserve transparency: transparent_card or explicit "transparent" bg
+      // clears the CSS default; otherwise honor the stored color (which may
+      // include alpha) or fall back to the default panel.
+      let bgValue = "#0f1120";
+      let bgOpacity = typeof f.opacity === "number" ? f.opacity : 1;
+      let bgBlur = "";
+      if (f.transparent_card || f.background_color === "transparent") {
+        bgValue = "transparent";
+        div.style.boxShadow = "0 0 0 1px rgba(255,255,255,0.08) inset";
+        bgOpacity = 1;
+      } else if (f.background_color) {
+        bgValue = f.background_color;
+      }
+      if (f.background_url) bgValue = "center/cover no-repeat url('" + f.background_url + "')";
+      const isStage = !!(topic && topic.content && /class="[^"]*inkd-stage[^"]*"/.test(topic.content));
+      if (topic) div.setAttribute('data-topic', topic.id);
+      div.innerHTML =
+        '<div class="frame-bg"></div>' +
+        '<div class="frame-inner' + (media.length && !isStage ? ' has-media' : '') + (isStage ? ' is-stage' : '') + '">' +
+          (isStage
+            ? '<div class="frame-stage">' + topic.content + '</div>'
+            : '<h2 class="frame-title">' + esc(topic ? topic.title : "Untitled") + '</h2>' +
+              (topic && topic.content ? '<div class="frame-content"><div class="authored">' + topic.content + '</div></div>' : "") +
+              (media.length ? '<div class="frame-media">' + media.map(mediaCellHtml).join("") + '</div>' : "")) +
+        '</div>';
+
+      const bgLayer = div.querySelector(".frame-bg");
+      bgLayer.style.background = bgValue;
+      bgLayer.style.opacity = String(bgOpacity);
+      if (bgBlur) bgLayer.style.backdropFilter = bgBlur;
+      world.appendChild(div);
+      const contentEl = div.querySelector(".frame-content");
+      if (contentEl) {
+        const avail = contentEl.clientWidth || (f.width || 1600) * 0.8;
+        var authoredW = (MANIFEST.course && MANIFEST.course.authoredWidth) || 736;
+        contentEl.style.setProperty("--authored-width", authoredW + "px");
+        contentEl.style.setProperty("--authored-zoom", String(Math.max(0.5, avail / authoredW)));
+      }
+    });
+
+    if (MANIFEST.template_css) {
+      const tplStyle = document.createElement('style');
+      tplStyle.textContent = MANIFEST.template_css;
+      document.head.appendChild(tplStyle);
+    }
+
+    (MANIFEST.subframes || []).forEach(sf => {
+      const div = document.createElement("div");
+      div.className = "subframe clickable";
+      div.dataset.frameId = sf.id;
+      div.style.left = sf.x + "px";
+      div.style.top = sf.y + "px";
+      div.style.width = (sf.width || 1200) + "px";
+      div.style.height = (sf.height || 700) + "px";
+      if (sf.rotation) div.style.transform = "rotate(" + sf.rotation + "deg)";
+      div.innerHTML = '<div class="lbl">' + esc(sf.label || "") + '</div>';
+      world.appendChild(div);
+    });
+
+    (MANIFEST.freeFrames || []).forEach(ff => {
+      const div = document.createElement("div");
+      div.className = "subframe clickable";
+      div.dataset.frameId = ff.id;
+      div.style.left = ff.x + "px";
+      div.style.top = ff.y + "px";
+      div.style.width = ff.width + "px";
+      div.style.height = ff.height + "px";
+      if (ff.rotation) div.style.transform = "rotate(" + ff.rotation + "deg)";
+      div.innerHTML = '<div class="lbl">' + esc(ff.label || "Free frame") + '</div>';
+      world.appendChild(div);
+    });
+
+    // --- Camera math (mirrors CinematicPresenter) ---
+    let index = 0;
+    let didFirst = false;
+    const topicStepIndices = path.map((step, i) => step.kind === "topic" ? i : -1).filter(i => i >= 0);
+    let currentMediaList = [];
+    let zoomIdx = -1;
+    function updateCurrentMedia() {
+      const step = path[index] || {};
+      const topicId = step.topicId || (step.parentFrameId && frameById.get(step.parentFrameId) && frameById.get(step.parentFrameId).topic_id);
+      currentMediaList = topicId && MANIFEST.topicMedia ? (MANIFEST.topicMedia[topicId] || []) : [];
+    }
+    function stepSig(step) {
+      if (!step || step.kind === "overview") return "overview";
+      return [Math.round(step.x), Math.round(step.y), Math.round(step.w), Math.round(step.h), step.zoom || 1, step.rotation || 0].join(":");
+    }
+    function counterText() {
+      const step = path[index] || path[0];
+      const topicPos = topicStepIndices.indexOf(index);
+      if (step && step.kind === "overview") return { short: "⊞", long: "Overview · 1 / " + path.length };
+      if (topicPos >= 0) return { short: (topicPos + 1) + "/" + topicStepIndices.length, long: "Topic " + (topicPos + 1) + " / " + topicStepIndices.length };
+      return { short: "·" + (index + 1), long: "Step " + (index + 1) + " / " + path.length };
+    }
+    function applyStep(animated) {
+      const step = path[index] || path[0];
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      let tx, ty, scale, rot = 0;
+      if (step.kind === "overview") {
+        scale = Math.min(w / canvas.width, h / canvas.height) * 0.85;
+        tx = w / 2 - (canvas.width / 2) * scale;
+        ty = h / 2 - (canvas.height / 2) * scale;
+      } else {
+        const fw = step.w * step.zoom;
+        const fh = step.h * step.zoom;
+        scale = Math.min(w / fw, h / fh) * 0.9;
+        const cx = step.x + fw / 2;
+        const cy = step.y + fh / 2;
+        rot = -(step.rotation || 0);
+        const rad = rot * Math.PI / 180;
+        const rx = cx * Math.cos(rad) - cy * Math.sin(rad);
+        const ry = cx * Math.sin(rad) + cy * Math.cos(rad);
+        tx = w / 2 - rx * scale;
+        ty = h / 2 - ry * scale;
+      }
+      world.classList.toggle("animated", !!animated);
+      world.style.transform = "translate(" + tx + "px, " + ty + "px) rotate(" + rot + "deg) scale(" + scale + ")";
+      const ct = counterText();
+      counter.textContent = ct.short;
+      counter.title = ct.long;
+      btnPrev.disabled = index <= 0;
+      btnNext.disabled = index >= path.length - 1;
+      btnStart.disabled = index <= 0;
+      btnEnd.disabled = index >= path.length - 1;
+      updateCurrentMedia();
+    }
+
+    function go(dir) { index = Math.max(0, Math.min(path.length - 1, index + dir)); applyStep(true); }
+    function goTo(i) { if (i >= 0 && i < path.length) { index = i; applyStep(true); } }
+    function goTopic(dir) {
+      if (!topicStepIndices.length) { go(dir); return; }
+      const currentSig = stepSig(path[index]);
+      const candidates = dir > 0
+        ? topicStepIndices.filter(i => i > index)
+        : topicStepIndices.slice().reverse().filter(i => i < index);
+      const visibleCandidate = candidates.find(i => stepSig(path[i]) !== currentSig);
+      const target = visibleCandidate == null ? candidates[0] : visibleCandidate;
+      if (typeof target === "number") goTo(target);
+    }
+    // Edge nudge — tells the presenter that ←/→ is exhausted and ↑/↓ moves on.
+    const edgeGlow = document.getElementById("edge-glow");
+    const edgePill = document.getElementById("edge-pill");
+    let edgeTimer = null;
+    function edgeNudge(side, msg) {
+      edgeGlow.className = side;
+      edgePill.textContent = msg + (side === "right" ? "  ·  ↓ next slide" : "  ·  ↑ previous slide");
+      edgeGlow.classList.remove("edge-on"); edgePill.classList.remove("edge-on");
+      void edgeGlow.offsetWidth; void edgePill.offsetWidth;
+      edgeGlow.classList.add("edge-on"); edgePill.classList.add("edge-on");
+      clearTimeout(edgeTimer);
+      edgeTimer = setTimeout(() => { edgeGlow.classList.remove("edge-on"); edgePill.classList.remove("edge-on"); }, 1400);
+    }
+    function openOrCycleMedia(dir) {
+      const side = dir > 0 ? "right" : "left";
+      if (!currentMediaList.length) { edgeNudge(side, "No media on this slide"); return; }
+      if (zoomOverlay.classList.contains("open")) cycleZoom(dir);
+      else openZoomAt(dir > 0 ? 0 : currentMediaList.length - 1);
+    }
+
+    btnPrev.addEventListener("click", () => goTopic(-1));
+    btnNext.addEventListener("click", () => goTopic(1));
+    btnStart.addEventListener("click", () => { index = 0; applyStep(true); });
+    btnEnd.addEventListener("click", () => { index = path.length - 1; applyStep(true); });
+    btnOverview.addEventListener("click", () => goTo(0));
+    btnHelp.addEventListener("click", () => helpEl.classList.toggle("on"));
+    fsBtn.addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => {});
+    });
+
+    // --- Presenter tool overlays ---
+    let laserOn = false, spotOn = false, blankMode = null, drawOn = false;
+    let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const presenterSettings = MANIFEST.presenter || {};
+    const SPOT_R = Math.max(80, Math.min(520, Number(presenterSettings.spotlight_radius_px) || 220));
+
+    // Tenant watermark caption carried over from the online app.
+    (function mountWatermark() {
+      const wm = MANIFEST.watermark || {};
+      if (!wm.enabled || !wm.caption) return;
+      const el = document.createElement('div');
+      el.textContent = wm.caption;
+      el.style.cssText = [
+        'position:fixed', 'inset:0', 'display:flex', 'align-items:center', 'justify-content:center',
+        'pointer-events:none', 'z-index:60', 'font-size:min(9vw,120px)', 'font-weight:700',
+        'letter-spacing:.08em', 'color:#fff', 'transform:rotate(-24deg)', 'white-space:nowrap',
+        'opacity:' + Math.max(0.03, Math.min(0.4, Number(wm.opacity) || 0.15)),
+      ].join(';');
+      document.body.appendChild(el);
+    })();
+    const SPOT_DIM = Math.max(0.5, Math.min(0.98, Number(presenterSettings.spotlight_dim_opacity) || 0.85));
+    function paintSpot() {
+      spotEl.style.background = "radial-gradient(circle " + SPOT_R + "px at " + mouse.x + "px " + mouse.y + "px, rgba(0,0,0,0) 0%, rgba(0,0,0," + (SPOT_DIM * 0.12) + ") 36%, rgba(0,0,0," + SPOT_DIM + ") 78%, rgba(0,0,0," + Math.min(0.99, SPOT_DIM + 0.06) + ") 100%)";
+    }
+    window.addEventListener("mousemove", (e) => {
+      mouse.x = e.clientX; mouse.y = e.clientY;
+      if (laserOn) { laserEl.style.left = mouse.x + "px"; laserEl.style.top = mouse.y + "px"; }
+      if (spotOn) paintSpot();
+    });
+    function paintOverlayStatus() {
+      const msg = blankMode === "black" ? "Screen blacked out — press B or Esc to exit"
+        : blankMode === "white" ? "Screen whited out — press W or Esc to exit"
+        : spotOn ? "Spotlight on — press S or Esc to exit" : "";
+      overlayStatusEl.textContent = msg;
+      overlayStatusEl.style.display = msg ? "block" : "none";
+    }
+    function setLaser(v) { laserOn = v; laserEl.style.display = v ? "block" : "none"; if (v) { laserEl.style.left = mouse.x + "px"; laserEl.style.top = mouse.y + "px"; } }
+    function setSpot(v) { spotOn = v; spotEl.style.display = v ? "block" : "none"; if (v) paintSpot(); paintOverlayStatus(); }
+    function setBlank(mode) { blankMode = mode; if (!mode) { blankEl.style.display = "none"; paintOverlayStatus(); return; } blankEl.style.background = mode === "white" ? "#fff" : "#000"; blankEl.style.display = "block"; paintOverlayStatus(); }
+    blankEl.addEventListener("click", () => setBlank(null));
+
+    // --- Drawing overlay (movable dock, undo/redo, PNG + GIF export) ---
+    const dctx = drawCanvas.getContext("2d");
+    const saveMenu = document.getElementById("draw-save-menu");
+    let drawColor = "#ff2b3d", drawTool = "pen", drawSize = 6;
+    let strokes = [], redoStack = [], active = null, drawing = false;
+    // Background modes while annotating: keep the slide sharp (default), dim,
+    // black or white working canvas.
+    const backdropEl = document.getElementById("draw-backdrop");
+    const BACKDROPS = [
+      { id: "clear", label: "BG: slide", css: "" },
+      { id: "dim", label: "BG: dim", css: "rgba(0,0,0,0.4)" },
+      { id: "black", label: "BG: black", css: "#000" },
+      { id: "white", label: "BG: white", css: "#fff" }
+    ];
+    let backdropIdx = 0;
+    function applyBackdrop() {
+      const b = BACKDROPS[backdropIdx];
+      const btn = document.getElementById("draw-bg");
+      if (btn) btn.textContent = b.label;
+      if (!b.css || !drawOn) { backdropEl.style.display = "none"; return; }
+      backdropEl.style.background = b.css;
+      backdropEl.style.display = "block";
+    }
+
+    /* The drawing surface is limited to the slide media (or the viewport) so
+       exports never include the chrome around it. Users can override it. */
+    // A custom frame is intentionally session-only. Absolute screen
+    // coordinates saved on another slide/device can point at empty space.
+    var customFrame = null;
+    function clampFrame(b) {
+      var w = Math.min(Math.max(120, b.width), window.innerWidth);
+      var h = Math.min(Math.max(120, b.height), window.innerHeight);
+      return { left: Math.round(Math.min(Math.max(0, b.left), window.innerWidth - w)), top: Math.round(Math.min(Math.max(0, b.top), window.innerHeight - h)), width: Math.round(w), height: Math.round(h) };
+    }
+    function biggestMedia() {
+      var active = document.querySelector('[data-drawing-capture-target="active"]');
+      if (active) {
+        var activeMedia = active.matches("img, video") ? active : active.querySelector("img, video");
+        if (activeMedia) return activeMedia;
+      }
+      var vp = document.getElementById("viewport") || document.body;
+      var best = null, bestArea = 0;
+      Array.prototype.forEach.call(vp.querySelectorAll("img, video"), function (el) {
+        var st = getComputedStyle(el);
+        if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) < 0.1) return;
+        var r = el.getBoundingClientRect();
+        var area = r.width * r.height;
+        if (r.width < 80 || r.height < 80) return;
+        if (area > bestArea) { bestArea = area; best = el; }
+      });
+      return best;
+    }
+    function drawRect() {
+      if (customFrame) return clampFrame(customFrame);
+      var active = document.querySelector('[data-drawing-capture-target="active"]');
+      if (active) {
+        var ar = active.getBoundingClientRect();
+        if (ar.width > 24 && ar.height > 24) return clampFrame({ left: ar.left, top: ar.top, width: ar.width, height: ar.height });
+      }
+      var m = biggestMedia();
+      if (m) {
+        var mr = m.getBoundingClientRect();
+        return clampFrame({ left: mr.left - 12, top: mr.top - 12, width: mr.width + 24, height: mr.height + 24 });
+      }
+      var vp = document.getElementById("viewport");
+      var r = vp ? vp.getBoundingClientRect() : null;
+      if (r && r.width > 80 && r.height > 80) return clampFrame({ left: r.left, top: r.top, width: r.width, height: r.height });
+      return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    }
+    function sizeDraw() {
+      const r = drawRect();
+      drawCanvas.style.left = r.left + "px"; drawCanvas.style.top = r.top + "px";
+      drawCanvas.style.width = r.width + "px"; drawCanvas.style.height = r.height + "px";
+      drawCanvas.width = r.width; drawCanvas.height = r.height;
+    }
+    sizeDraw();
+
+
+    function applyStyle(ctx, s, scale) {
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      if (s.tool === "eraser") { ctx.globalCompositeOperation = "destination-out"; ctx.strokeStyle = "#000"; ctx.lineWidth = s.size * 2.4 * scale; ctx.globalAlpha = 1; }
+      else if (s.tool === "highlighter") { ctx.globalCompositeOperation = "source-over"; ctx.strokeStyle = s.color; ctx.lineWidth = s.size * 2.2 * scale; ctx.globalAlpha = 0.36; }
+      else { ctx.globalCompositeOperation = "source-over"; ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(1, s.size * scale); ctx.globalAlpha = 1; }
+    }
+    function strokeUnits(s) { return s.tool === "arrow" ? 1 : Math.max(1, s.points.length - 1); }
+    function drawOne(ctx, s, upTo, scale, ox, oy) {
+      ox = ox || 0; oy = oy || 0;
+      if (s.tool === "arrow") {
+        const a = s.points[0], b = s.points[s.points.length - 1];
+        if (!a || !b) return;
+        const t = Math.max(0, Math.min(1, upTo));
+        const to = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        applyStyle(ctx, s, scale);
+        const ax = (a.x - ox) * scale, ay = (a.y - oy) * scale, tx = (to.x - ox) * scale, ty = (to.y - oy) * scale;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(tx, ty); ctx.stroke();
+        const ang = Math.atan2(to.y - a.y, to.x - a.x), head = Math.max(18, s.size * 4) * scale;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - head * Math.cos(ang - Math.PI / 6), ty - head * Math.sin(ang - Math.PI / 6));
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - head * Math.cos(ang + Math.PI / 6), ty - head * Math.sin(ang + Math.PI / 6));
+        ctx.stroke();
+      } else {
+        applyStyle(ctx, s, scale);
+        const segs = Math.min(s.points.length - 1, Math.floor(upTo));
+        for (let i = 0; i < segs; i++) {
+          const a = s.points[i], b = s.points[i + 1];
+          ctx.beginPath(); ctx.moveTo((a.x - ox) * scale, (a.y - oy) * scale); ctx.lineTo((b.x - ox) * scale, (b.y - oy) * scale); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    }
+    function renderStrokes(ctx, list, units, scale, ox, oy) {
+      let left = units == null ? Infinity : units;
+      for (const s of list) {
+        if (left <= 0) break;
+        const need = strokeUnits(s);
+        if (left >= need) { drawOne(ctx, s, Infinity, scale, ox, oy); left -= need; }
+        else { drawOne(ctx, s, s.tool === "arrow" ? left / need : left, scale, ox, oy); left = 0; }
+      }
+    }
+    function repaint() {
+      dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      var cr = drawCanvas.getBoundingClientRect();
+      renderStrokes(dctx, strokes, null, 1, cr.left, cr.top);
+      if (active) drawOne(dctx, active, Infinity, 1, cr.left, cr.top);
+      document.getElementById("draw-undo").disabled = strokes.length === 0;
+      document.getElementById("draw-redo").disabled = redoStack.length === 0;
+    }
+    window.addEventListener("resize", () => { sizeDraw(); repaint(); });
+
+    function setDraw(v) {
+      drawOn = v;
+      drawCanvas.style.display = v ? "block" : "none";
+      if (v) sizeDraw();
+      drawTools.classList.toggle("on", v);
+      saveMenu.classList.remove("on");
+      if (!v) { strokes = []; redoStack = []; active = null; dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height); }
+      else repaint();
+      applyBackdrop();
+    }
+    function drawStart(x, y) { drawing = true; active = { tool: drawTool, color: drawColor, size: drawSize, points: [{ x, y }] }; }
+    function drawMove(x, y) {
+      if (!drawing || !active) return;
+      if (active.tool === "arrow") active.points = [active.points[0], { x, y }];
+      else active.points.push({ x, y });
+      repaint();
+    }
+    function drawEnd() {
+      if (active && active.points.length) { strokes.push(active); redoStack = []; }
+      drawing = false; active = null; repaint();
+    }
+    const localPt = (cx, cy) => [cx, cy]; // strokes are anchored to the slide, in viewport coordinates
+    drawCanvas.addEventListener("mousedown", (e) => drawStart(...localPt(e.clientX, e.clientY)));
+    drawCanvas.addEventListener("mousemove", (e) => drawMove(...localPt(e.clientX, e.clientY)));
+    drawCanvas.addEventListener("mouseup", drawEnd);
+    drawCanvas.addEventListener("mouseleave", drawEnd);
+    drawCanvas.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (t) drawStart(...localPt(t.clientX, t.clientY)); }, { passive: true });
+    drawCanvas.addEventListener("touchmove", (e) => { const t = e.touches[0]; if (t) { drawMove(...localPt(t.clientX, t.clientY)); e.preventDefault(); } }, { passive: false });
+    drawCanvas.addEventListener("touchend", drawEnd);
+    ["pointerdown", "mousedown", "click", "touchstart"].forEach(type => {
+      drawTools.addEventListener(type, (e) => { e.stopPropagation(); }, { passive: false });
+      saveMenu.addEventListener(type, (e) => { e.stopPropagation(); }, { passive: false });
+    });
+    drawTools.querySelectorAll(".swatch").forEach(btn => btn.addEventListener("click", () => {
+      drawColor = btn.dataset.color;
+      drawTools.querySelectorAll(".swatch").forEach(b => b.classList.toggle("on", b === btn));
+    }));
+    drawTools.querySelectorAll("[data-tool]").forEach(btn => btn.addEventListener("click", () => {
+      drawTool = btn.dataset.tool;
+      drawTools.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b === btn));
+    }));
+    drawTools.querySelectorAll("[data-size]").forEach(btn => btn.addEventListener("click", () => {
+      drawSize = Number(btn.dataset.size);
+      drawTools.querySelectorAll("[data-size]").forEach(b => b.classList.toggle("on", b === btn));
+    }));
+    function undoStroke() { if (strokes.length) { redoStack.push(strokes.pop()); repaint(); } }
+    function redoStroke() { if (redoStack.length) { strokes.push(redoStack.pop()); repaint(); } }
+    document.getElementById("draw-undo").addEventListener("click", undoStroke);
+    document.getElementById("draw-redo").addEventListener("click", redoStroke);
+    document.getElementById("draw-clear").addEventListener("click", () => { strokes = []; redoStack = []; repaint(); });
+    document.getElementById("draw-exit").addEventListener("click", () => setDraw(false));
+
+    // Collapse + drag the dock so it never hides other controls.
+    document.getElementById("draw-collapse").addEventListener("click", () => {
+      drawTools.classList.toggle("collapsed");
+    });
+    (function dockDrag() {
+      const grip = document.getElementById("draw-grip");
+      let off = null;
+      const move = (e) => {
+        if (!off) return;
+        const p = e.touches ? e.touches[0] : e;
+        const x = Math.max(8, Math.min(window.innerWidth - drawTools.offsetWidth - 8, p.clientX - off.dx));
+        const y = Math.max(8, Math.min(window.innerHeight - drawTools.offsetHeight - 8, p.clientY - off.dy));
+        drawTools.style.left = x + "px";
+        drawTools.style.top = y + "px";
+        drawTools.style.bottom = "auto";
+        e.preventDefault();
+      };
+      const end = () => { off = null; };
+      const start = (e) => {
+        const p = e.touches ? e.touches[0] : e;
+        const r = drawTools.getBoundingClientRect();
+        off = { dx: p.clientX - r.left, dy: p.clientY - r.top };
+        e.preventDefault();
+      };
+      grip.addEventListener("mousedown", start);
+      grip.addEventListener("touchstart", start, { passive: false });
+      window.addEventListener("mousemove", move);
+      window.addEventListener("touchmove", move, { passive: false });
+      window.addEventListener("mouseup", end);
+      window.addEventListener("touchend", end);
+    })();
+
+    // --- Minimal GIF89a encoder (no dependencies, works fully offline) ---
+    /* Adaptive palette (median cut) + Floyd-Steinberg dithering so photo
+       slides don't posterise in exported GIFs. */
+    let GIF_COLORS = [[0, 0, 0]], GIF_PALETTE = new Uint8Array(768), gifNearest = () => 0;
+    function gifBuildPalette(frames) {
+      const samples = [];
+      let total = 0; frames.forEach(f => { total += f.data.length / 4; });
+      const step = Math.max(1, Math.floor(total / 24000)); let c = 0;
+      frames.forEach(f => { const d = f.data; for (let p = 0; p < d.length; p += 4) { if (c++ % step) continue; samples.push([d[p], d[p + 1], d[p + 2]]); } });
+      let boxes = samples.length ? [samples] : [[[0, 0, 0]]];
+      while (boxes.length < 256) {
+        let bi = -1, br = 0, bc = 0;
+        for (let i = 0; i < boxes.length; i++) {
+          const box = boxes[i]; if (box.length < 2) continue;
+          for (let ch = 0; ch < 3; ch++) {
+            let mn = 255, mx = 0;
+            for (let j = 0; j < box.length; j++) { const v = box[j][ch]; if (v < mn) mn = v; if (v > mx) mx = v; }
+            if (mx - mn > br) { br = mx - mn; bi = i; bc = ch; }
+          }
+        }
+        if (bi < 0 || br === 0) break;
+        const box = boxes[bi]; box.sort((a, b) => a[bc] - b[bc]);
+        const mid = box.length >> 1;
+        boxes.splice(bi, 1, box.slice(0, mid), box.slice(mid));
+      }
+      GIF_COLORS = boxes.filter(b => b.length).map(box => {
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < box.length; i++) { r += box[i][0]; g += box[i][1]; b += box[i][2]; }
+        return [Math.round(r / box.length), Math.round(g / box.length), Math.round(b / box.length)];
+      });
+      while (GIF_COLORS.length < 2) GIF_COLORS.push([0, 0, 0]);
+      GIF_PALETTE = new Uint8Array(768);
+      for (let i = 0; i < 256; i++) {
+        const col = GIF_COLORS[Math.min(i, GIF_COLORS.length - 1)];
+        GIF_PALETTE[i * 3] = col[0]; GIF_PALETTE[i * 3 + 1] = col[1]; GIF_PALETTE[i * 3 + 2] = col[2];
+      }
+      const cache = new Int16Array(32768).fill(-1);
+      gifNearest = function (r, g, b) {
+        const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        const hit = cache[key]; if (hit >= 0) return hit;
+        let best = 0, bd = Infinity;
+        for (let i = 0; i < GIF_COLORS.length; i++) {
+          const c2 = GIF_COLORS[i], dr = r - c2[0], dg = g - c2[1], db = b - c2[2];
+          const d = dr * dr * 3 + dg * dg * 6 + db * db;
+          if (d < bd) { bd = d; best = i; }
+        }
+        cache[key] = best; return best;
+      };
+    }
+    function gifQuantize(rgba, width, height) {
+      const out = new Uint8Array(width * height);
+      const buf = new Float32Array(width * height * 3);
+      for (let p = 0, i = 0; i < buf.length; i += 3, p += 4) { buf[i] = rgba[p]; buf[i + 1] = rgba[p + 1]; buf[i + 2] = rgba[p + 2]; }
+      const cl = v => (v < 0 ? 0 : v > 255 ? 255 : v);
+      const push = (x, y, er, eg, eb, f) => {
+        if (x < 0 || x >= width || y < 0 || y >= height) return;
+        const i = (y * width + x) * 3; buf[i] += er * f; buf[i + 1] += eg * f; buf[i + 2] += eb * f;
+      };
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 3;
+        const r = cl(buf[i]), g = cl(buf[i + 1]), b = cl(buf[i + 2]);
+        const idx = gifNearest(r | 0, g | 0, b | 0);
+        out[y * width + x] = idx;
+        const c2 = GIF_COLORS[idx], er = r - c2[0], eg = g - c2[1], eb = b - c2[2];
+        push(x + 1, y, er, eg, eb, 7 / 16); push(x - 1, y + 1, er, eg, eb, 3 / 16);
+        push(x, y + 1, er, eg, eb, 5 / 16); push(x + 1, y + 1, er, eg, eb, 1 / 16);
+      }
+      return out;
+    }
+
+    function gifLzw(pixels) {
+      const clear = 256, eoi = 257;
+      let codeSize = 9, next = 258, dict = new Map(), out = [], cur = 0, bits = 0;
+      const emit = (code) => { cur |= code << bits; bits += codeSize; while (bits >= 8) { out.push(cur & 255); cur >>= 8; bits -= 8; } };
+      const reset = () => { dict = new Map(); codeSize = 9; next = 258; };
+      emit(clear); reset();
+      let prefix = pixels.length ? pixels[0] : -1;
+      for (let i = 1; i < pixels.length; i++) {
+        const k = pixels[i], key = prefix * 4096 + k, found = dict.get(key);
+        if (found !== undefined) { prefix = found; continue; }
+        emit(prefix);
+        if (next < 4096) { dict.set(key, next++); if (next - 1 === (1 << codeSize) && codeSize < 12) codeSize++; }
+        else { emit(clear); reset(); }
+        prefix = k;
+      }
+      if (prefix >= 0) emit(prefix);
+      emit(eoi);
+      if (bits > 0) out.push(cur & 255);
+      return out;
+    }
+    function encodeGif(width, height, frames, loop) {
+      gifBuildPalette(frames);
+      const b = [];
+      const byte = (v) => b.push(v & 255);
+      const short = (v) => { byte(v); byte(v >> 8); };
+      const str = (s) => { for (let i = 0; i < s.length; i++) byte(s.charCodeAt(i)); };
+      str("GIF89a"); short(width); short(height); byte(0xf7); byte(0); byte(0);
+      for (let i = 0; i < GIF_PALETTE.length; i++) byte(GIF_PALETTE[i]);
+      if (loop && frames.length > 1) { byte(0x21); byte(0xff); byte(11); str("NETSCAPE2.0"); byte(3); byte(1); short(0); byte(0); }
+      for (const f of frames) {
+        byte(0x21); byte(0xf9); byte(4); byte(0x04); short(Math.max(2, Math.round((f.delay || 100) / 10))); byte(0); byte(0);
+        byte(0x2c); short(0); short(0); short(width); short(height); byte(0); byte(8);
+        const data = gifLzw(gifQuantize(f.data, width, height));
+
+        let o = 0;
+        while (o < data.length) { const n = Math.min(255, data.length - o); byte(n); for (let i = 0; i < n; i++) byte(data[o + i]); o += n; }
+        byte(0);
+      }
+      byte(0x3b);
+      return new Uint8Array(b);
+    }
+    function downloadBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    async function exportDrawing(format) {
+      if (!strokes.length) return;
+      const maxW = format === "gif-animated" ? 900 : 1600;
+      const scale = Math.min(1, maxW / drawCanvas.width);
+      const w = Math.round(drawCanvas.width * scale), h = Math.round(drawCanvas.height * scale);
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      const mode = BACKDROPS[backdropIdx].id;
+      const bgColor = mode === "black" || mode === "dim" ? "#0b0d18" : "#ffffff";
+      const opaque = mode === "black" || mode === "white";
+      // Draw the slide media straight from the element (no page rasterisation),
+      // so decorative overlays never darken the export.
+      const rect = drawRect();
+      let slide = null;
+      if (!opaque) slide = biggestMedia();
+      const bg = () => {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = bgColor; ctx.fillRect(0, 0, w, h);
+        if (slide) {
+          try {
+            const r = slide.getBoundingClientRect();
+            ctx.drawImage(slide, (r.left - rect.left) * scale, (r.top - rect.top) * scale, r.width * scale, r.height * scale);
+          } catch (e) { /* cross-origin media — keep the flat fill */ }
+        }
+      };
+      if (format === "png") {
+        bg(); renderStrokes(ctx, strokes, null, scale, rect.left, rect.top);
+        c.toBlob((blob) => blob && downloadBlob(blob, "drawing-" + Date.now() + ".png"), "image/png");
+        return;
+      }
+      const frames = [];
+      let units = 0; strokes.forEach(s => { units += strokeUnits(s); });
+      if (format === "gif") {
+        bg(); renderStrokes(ctx, strokes, null, scale, rect.left, rect.top);
+        frames.push({ data: ctx.getImageData(0, 0, w, h).data, delay: 1000 });
+      } else {
+        const count = Math.max(2, Math.min(48, Math.ceil(units / 6) + 2));
+        for (let i = 1; i <= count; i++) {
+          ctx.clearRect(0, 0, w, h); bg();
+          renderStrokes(ctx, strokes, units * i / count, scale, rect.left, rect.top);
+          frames.push({ data: ctx.getImageData(0, 0, w, h).data, delay: i === count ? 1400 : 90 });
+        }
+      }
+      const bytes = encodeGif(w, h, frames, format === "gif-animated");
+      downloadBlob(new Blob([bytes.buffer], { type: "image/gif" }), "drawing-" + Date.now() + ".gif");
+    }
+    document.getElementById("draw-bg").addEventListener("click", () => {
+      backdropIdx = (backdropIdx + 1) % BACKDROPS.length;
+      applyBackdrop();
+    });
+    document.getElementById("draw-save").addEventListener("click", () => {
+      const r = drawTools.getBoundingClientRect();
+      saveMenu.style.left = Math.min(window.innerWidth - 200, r.right + 8) + "px";
+      saveMenu.style.top = Math.min(window.innerHeight - 140, r.top) + "px";
+      saveMenu.classList.toggle("on");
+    });
+    saveMenu.querySelectorAll("[data-format]").forEach(btn => btn.addEventListener("click", () => {
+      btn.classList.toggle("on");
+      btn.textContent = (btn.classList.contains("on") ? "\u2713 " : "") + btn.textContent.replace(/^\u2713\s*/, "");
+    }));
+    document.getElementById("draw-save-go").addEventListener("click", async () => {
+      const picked = Array.from(saveMenu.querySelectorAll("[data-format].on")).map(b => b.dataset.format);
+      if (!picked.length) return;
+      saveMenu.classList.remove("on");
+      for (const fmt of picked) await exportDrawing(fmt);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && drawOn && (k === "z" || k === "y")) {
+        if (k === "y" || e.shiftKey) redoStroke(); else undoStroke();
+        e.preventDefault(); return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Presenter tools (single-key toggles)
+      if (k === "l") { setLaser(!laserOn); e.preventDefault(); return; }
+      if (k === "s") { setSpot(!spotOn); e.preventDefault(); return; }
+      if (k === "b") { setBlank(blankMode === "black" ? null : "black"); e.preventDefault(); return; }
+      if (k === "w") { setBlank(blankMode === "white" ? null : "white"); e.preventDefault(); return; }
+      if (k === "d") { setDraw(!drawOn); e.preventDefault(); return; }
+      if (k === "o") { goTo(0); e.preventDefault(); return; }
+      if (k === "?" || k === "/") { helpEl.classList.toggle("on"); e.preventDefault(); return; }
+      if (zoomOverlay.classList.contains("open")) {
+        if (e.key === "Escape") { closeZoom(); e.preventDefault(); return; }
+        if (e.key === "ArrowRight") { cycleZoom(1); e.preventDefault(); return; }
+        if (e.key === "ArrowLeft") { cycleZoom(-1); e.preventDefault(); return; }
+        if (e.key === "ArrowDown") { closeZoom(); goTopic(1); e.preventDefault(); return; }
+        if (e.key === "ArrowUp") { closeZoom(); goTopic(-1); e.preventDefault(); return; }
+        return;
+      }
+      if (e.key === "Escape") {
+        if (drawOn) { setDraw(false); return; }
+        if (spotOn) { setSpot(false); return; }
+        if (laserOn) { setLaser(false); return; }
+        if (blankMode) { setBlank(null); return; }
+      }
+      // Block navigation while drawing so pen strokes aren't interrupted
+      if (drawOn) return;
+      // Up/Down = top-level topic navigation; Space/Page keys = cinematic path navigation
+      if (e.key === "ArrowDown") { goTopic(1); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { goTopic(-1); e.preventDefault(); }
+      else if (e.key === " " || e.key === "PageDown") { go(1); e.preventDefault(); }
+      else if (e.key === "PageUp") { go(-1); e.preventDefault(); }
+      // Left/Right = cycle attached media of the current frame (fallback to step nav if none)
+      else if (e.key === "ArrowRight") {
+        openOrCycleMedia(1);
+        e.preventDefault();
+      }
+      else if (e.key === "ArrowLeft") {
+        openOrCycleMedia(-1);
+        e.preventDefault();
+      }
+      else if (e.key === "Home") { index = 0; applyStep(true); }
+      else if (e.key === "End") { index = path.length - 1; applyStep(true); }
+    });
+
+    // Media zoom overlay
+    function renderZoomMedia(m) {
+      zoomBody.innerHTML = "";
+      if (!m || !m.url) return;
+      zoomBody.setAttribute("data-drawing-capture-target", "active");
+      if (m.type === "image") { const img = document.createElement("img"); img.src = m.url; img.referrerPolicy = "no-referrer"; img.setAttribute("data-capture-media", "1"); zoomBody.appendChild(img); }
+      else if (m.type === "video") { const v = document.createElement("video"); v.src = m.url; v.controls = true; v.autoplay = true; v.setAttribute("data-capture-media", "1"); zoomBody.appendChild(v); }
+      else { const p = document.createElement("div"); p.style.color = "#fff"; p.style.padding = "40px"; p.textContent = m.display_name || "Document"; zoomBody.appendChild(p); }
+    }
+    function openZoomAt(i) {
+      if (!currentMediaList.length) return;
+      zoomIdx = ((i % currentMediaList.length) + currentMediaList.length) % currentMediaList.length;
+      renderZoomMedia(currentMediaList[zoomIdx]);
+      zoomOverlay.classList.add("open");
+    }
+    function cycleZoom(dir) {
+      if (!currentMediaList.length) return;
+      const next = zoomIdx + dir;
+      // Stop at the ends and cue ↑/↓ instead of silently wrapping around.
+      if (next < 0 || next >= currentMediaList.length) {
+        edgeNudge(dir > 0 ? "right" : "left", dir > 0 ? "Last media on this slide" : "First media on this slide");
+        return;
+      }
+      openZoomAt(next);
+    }
+
+    function openZoom(mediaId) {
+      // Prefer cycling within the current frame if the media belongs to it
+      const localIdx = currentMediaList.findIndex(x => x.id === mediaId);
+      if (localIdx >= 0) { openZoomAt(localIdx); return; }
+      let m = null;
+      for (const arr of Object.values(MANIFEST.topicMedia || {})) {
+        const found = arr.find(x => x.id === mediaId);
+        if (found) { m = found; break; }
+      }
+      if (!m) return;
+      renderZoomMedia(m);
+      zoomOverlay.classList.add("open");
+    }
+    function closeZoom() { zoomOverlay.classList.remove("open"); zoomBody.removeAttribute("data-drawing-capture-target"); zoomBody.innerHTML = ""; zoomIdx = -1; }
+    zoomClose.addEventListener("click", closeZoom);
+    zoomOverlay.addEventListener("click", (e) => { if (e.target === zoomOverlay) closeZoom(); });
+    function openInlineImage(imgEl) {
+      const scope = imgEl.closest(".frame-content, .frame-stage");
+      const imgs = scope ? Array.from(scope.querySelectorAll("img")) : [imgEl];
+      currentMediaList = imgs
+        .map((el) => ({ id: el.src, type: "image", url: el.getAttribute("src") || "", display_name: el.getAttribute("alt") || "Image" }))
+        .filter((m) => !!m.url);
+      const i = Math.max(0, imgs.indexOf(imgEl));
+      openZoomAt(i);
+    }
+    world.addEventListener("click", (e) => {
+      const cell = e.target.closest && e.target.closest(".cell");
+      const inlineImg = e.target.tagName === "IMG" && e.target.closest(".frame-content, .frame-stage") ? e.target : null;
+      if (inlineImg) { openInlineImage(inlineImg); return; }
+      if (cell && cell.dataset.media) openZoom(cell.dataset.media);
+      else {
+        // From overview: click a frame to fly to it.
+        const frameEl = e.target.closest && e.target.closest("[data-frame-id]");
+        if (frameEl && (path[index] || {}).kind === "overview") {
+          const i = stepIndexByRef.get(frameEl.dataset.frameId);
+          if (typeof i === "number") goTo(i);
+        }
+      }
+    });
+
+    // Swipe support (mobile)
+    let touchStartX = 0, touchStartY = 0, touchActive = false;
+    viewport.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; touchActive = true;
+    }, { passive: true });
+    viewport.addEventListener("touchend", (e) => {
+      if (!touchActive) return; touchActive = false;
+      const t = e.changedTouches[0]; if (!t) return;
+      const dx = t.clientX - touchStartX; const dy = t.clientY - touchStartY;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+      else if (Math.abs(dy) > 60) go(dy < 0 ? 1 : -1);
+    }, { passive: true });
+
+    window.addEventListener("resize", () => applyStep(false));
+    applyStep(false);
+
+    // Dim the control rail while the presenter is idle so it never competes
+    // with the slide; any input brings it straight back.
+    const chromeEl = document.getElementById("chrome");
+    let idleTimer = null;
+    function wakeChrome() {
+      chromeEl.classList.remove("idle");
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => chromeEl.classList.add("idle"), 2600);
+    }
+    ["mousemove", "pointerdown", "keydown", "touchstart", "wheel"].forEach((t) =>
+      window.addEventListener(t, wakeChrome, { passive: true })
+    );
+    wakeChrome();
+
+    // trigger initial cinematic reveal
+    setTimeout(() => { didFirst = true; applyStep(true); }, 50);
+  })();
+  </script>
+</body>
+</html>

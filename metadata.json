@@ -1,0 +1,6 @@
+{
+  "name": "inKD — Course Creator & Presentation Platform",
+  "description": "Cloud-backed clinical course creator, cinematic presenter, audio podcast player, and AI knowledge base powered by Google Cloud SQL, Firebase Authentication, and Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

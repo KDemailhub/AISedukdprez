@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /
+
+# inKD is a private, authenticated workspace. There is no public content to index.

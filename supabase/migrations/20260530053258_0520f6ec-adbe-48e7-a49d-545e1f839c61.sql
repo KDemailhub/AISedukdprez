@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.trim_topic_revisions() FROM PUBLIC, anon, authenticated;
